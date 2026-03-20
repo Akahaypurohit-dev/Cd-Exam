@@ -1,0 +1,17 @@
+<<<<<<< HEAD
+# Flutter-related
+**/Flutter/ephemeral/
+**/Pods/
+
+# Xcode-related
+**/dgph
+**/xcuserdata/
+=======
+# Flutter-related
+**/Flutter/ephemeral/
+**/Pods/
+
+# Xcode-related
+**/dgph
+**/xcuserdata/
+>>>>>>> 63c70f12715b9eeceaebda5d4e9b261328e4125a

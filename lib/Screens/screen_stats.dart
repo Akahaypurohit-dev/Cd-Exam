@@ -1,0 +1,975 @@
+import 'package:flutter/material.dart';
+import 'package:animate_do/animate_do.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/providers.dart';
+import '../models/analytics_model.dart';
+import '../widgets/common_header.dart';
+import '../widgets/error_illustration.dart';
+import '../widgets/skeleton_loader.dart';
+import '../services/api/api_service.dart';
+import '../models/quiz_session_model.dart';
+import '../models/question_model.dart' hide QuestionOption;
+import '../utils/haptic_helper.dart';
+import '../config/app_colors.dart';
+import 'screen16_premium_plan.dart';
+import 'screen_quiz_review.dart';
+import 'screen_quick_assessment.dart';
+import 'package:fl_chart/fl_chart.dart';
+
+class ScreenStats extends ConsumerStatefulWidget {
+  const ScreenStats({super.key});
+
+  @override
+  ConsumerState<ScreenStats> createState() => _ScreenStatsState();
+}
+
+class _ScreenStatsState extends ConsumerState<ScreenStats> {
+  @override
+  Widget build(BuildContext context) {
+    final dashboardAsync = ref.watch(dashboardStatsProvider);
+    final streakAsync = ref.watch(streakStatsProvider);
+    final difficultyAsync = ref.watch(difficultyBreakdownProvider);
+    final trendAsync = ref.watch(performanceTrendProvider(30));
+    final subjectStatsAsync = ref.watch(subjectAnalyticsProvider);
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            CommonHeader(
+              onPremiumPressed: () {
+                HapticHelper.lightImpact();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const Screen16PremiumPlan(),
+                  ),
+                );
+              },
+            ),
+            _buildTitle(context),
+            Expanded(
+              child: dashboardAsync.when(
+                data: (stats) {
+                  return streakAsync.when(
+                    data: (streak) {
+                      return difficultyAsync.when(
+                        data: (difficulty) => trendAsync.when(
+                          data: (trend) => subjectStatsAsync.when(
+                            data: (subjectStats) => _buildStatsContent(stats, streak, difficulty, trend, subjectStats),
+                            loading: () => const DashboardSkeleton(),
+                            error: (e, _) => _buildStatsContent(stats, streak, difficulty, trend, []),
+                          ),
+                          loading: () => const DashboardSkeleton(),
+                          error: (e, _) => _buildStatsContent(stats, streak, difficulty, null, []),
+                        ),
+                        loading: () => const DashboardSkeleton(),
+                        error: (e, _) => _buildStatsContent(stats, streak, [], null, []),
+                      );
+                    },
+                    loading: () => const DashboardSkeleton(),
+                    error: (e, _) => _buildStatsContent(stats, null, [], null, []),
+                  );
+                },
+                loading: () => const DashboardSkeleton(),
+                error: (error, stack) => _buildErrorState(context, error.toString()),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTitle(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Center(
+        child: Text(
+          'Stats',
+          style: GoogleFonts.poppins(
+            fontSize: 24.sp,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).brightness == Brightness.dark 
+                ? AppColors.darkTextPrimary 
+                : AppColors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(BuildContext context, String error) {
+    return ErrorIllustration(
+      type: IllustrationType.error,
+      title: 'Failed to load statistics',
+      message: error,
+      onRetry: () => setState(() {}),
+    );
+  }
+
+  Widget _buildStatsContent(
+    DashboardStatistics stats,
+    StreakStats? streak,
+    List<DifficultyBreakdownItem> difficulty,
+    PerformanceTrend? trend,
+    List<SubjectPerformance> subjectStats,
+  ) {
+    final global = stats.global;
+    final averageScore = global.accuracy;
+    final totalQuizzes = global.totalQuizzes;
+    final totalQuestions = global.totalQuestions;
+    final studyTime = (totalQuestions * 0.5).toInt(); // Estimated proxy
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          _buildAccuracyCircle(context, averageScore),
+          const SizedBox(height: 24),
+          Text(
+            'Overall Accuracy',
+            style: GoogleFonts.poppins(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).brightness == Brightness.dark 
+                  ? AppColors.darkTextPrimary 
+                  : AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 32),
+
+          // Summary Row: Quizzes, Questions, Correct/Wrong counts
+          FadeInUp(
+            duration: const Duration(milliseconds: 400),
+            child: Row(
+              children: [
+                Expanded(child: _buildSummaryCard(context, 'Quizzes', totalQuizzes.toString())),
+                const SizedBox(width: 12),
+                Expanded(child: _buildSummaryCard(context, 'Correct', global.totalCorrect.toString(), color: const Color(0xFF10B981))),
+                const SizedBox(width: 12),
+                Expanded(child: _buildSummaryCard(context, 'Wrong', global.totalWrong.toString(), color: const Color(0xFFEF4444))),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          FadeInUp(
+            duration: const Duration(milliseconds: 450),
+            child: Row(
+              children: [
+                Expanded(child: _buildSummaryCard(context, 'Questions', totalQuestions.toString())),
+                const SizedBox(width: 12),
+                Expanded(child: _buildSummaryCard(context, 'Skipped', global.totalSkipped.toString(), color: const Color(0xFFF59E0B))),
+                const SizedBox(width: 12),
+                Expanded(child: _buildSummaryCard(context, 'Study Time', '$studyTime min')),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 32),
+
+          // Daily Activity Chart — always show if we have data from dashboard
+          if (stats.dailyActivity.isNotEmpty) ...[
+            FadeInUp(
+              duration: const Duration(milliseconds: 500),
+              child: _buildDailyActivitySection(context, stats.dailyActivity),
+            ),
+            const SizedBox(height: 32),
+          ],
+
+          // Streak section
+          if (streak != null) ...[
+            FadeInUp(
+              duration: const Duration(milliseconds: 600),
+              child: _buildStreakSection(context, streak),
+            ),
+            const SizedBox(height: 32),
+          ],
+
+          // Trend section (from separate endpoint)
+          if (trend != null && trend.items.isNotEmpty) ...[
+            FadeInUp(
+              duration: const Duration(milliseconds: 600),
+              child: _buildTrendSection(context, trend),
+            ),
+            const SizedBox(height: 32),
+          ],
+
+          if (difficulty.isNotEmpty) ...[
+            FadeInUp(
+              duration: const Duration(milliseconds: 600),
+              delay: const Duration(milliseconds: 300),
+              child: _buildDifficultySection(context, difficulty),
+            ),
+            const SizedBox(height: 32),
+          ],
+
+          FadeInUp(
+            duration: const Duration(milliseconds: 600),
+            delay: const Duration(milliseconds: 400),
+            child: _buildPerformanceSummaryCard(context, stats, subjectStats),
+          ),
+          
+          const SizedBox(height: 32),
+          
+          FadeInUp(
+            duration: const Duration(milliseconds: 600),
+            delay: const Duration(milliseconds: 500),
+            child: _buildRecentActivitySection(context),
+          ),
+
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccuracyCircle(BuildContext context, double accuracy) {
+    Color scoreColor;
+    if (accuracy >= 80) {
+      scoreColor = const Color(0xFF10B981);
+    } else if (accuracy >= 60) {
+      scoreColor = const Color(0xFFF59E0B);
+    } else {
+      scoreColor = const Color(0xFFEF4444);
+    }
+
+    return Container(
+      width: 180.w,
+      height: 180.w,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: scoreColor.withOpacity(0.1),
+          width: 20.w,
+        ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: 180.w,
+            height: 180.w,
+            child: CircularProgressIndicator(
+              value: (accuracy / 100).clamp(0.01, 1.0),
+              strokeWidth: 16.w,
+              backgroundColor: Colors.transparent,
+              valueColor: AlwaysStoppedAnimation<Color>(scoreColor),
+              strokeCap: StrokeCap.round,
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${accuracy.toInt()}%',
+                style: GoogleFonts.poppins(
+                  fontSize: 42.sp,
+                  fontWeight: FontWeight.bold,
+                  color: scoreColor,
+                ),
+              ),
+              Text(
+                'Correct',
+                style: GoogleFonts.poppins(
+                  fontSize: 14.sp,
+                  color: Colors.grey,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Daily Activity bar chart — built from `charts.dailyActivity` in the dashboard response
+  Widget _buildDailyActivitySection(BuildContext context, List<TrendEntry> activity) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Show last 14 days max for readability
+    final items = activity.length > 14 ? activity.sublist(activity.length - 14) : activity;
+    final maxY = items.fold<double>(0, (prev, e) => e.questionsCount > prev ? e.questionsCount.toDouble() : prev);
+    final safeMaxY = maxY < 1 ? 10.0 : maxY * 1.2;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCardBackground : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), offset: const Offset(0, 4), blurRadius: 12)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF2563EB).withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.bar_chart, color: Color(0xFF2563EB), size: 20)),
+            const SizedBox(width: 12),
+            Text('Daily Activity', style: GoogleFonts.poppins(fontSize: 16.sp, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A))),
+          ]),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 150,
+            child: BarChart(
+              BarChartData(
+                maxY: safeMaxY,
+                barGroups: items.asMap().entries.map((e) {
+                  return BarChartGroupData(
+                    x: e.key,
+                    barRods: [BarChartRodData(
+                      toY: e.value.questionsCount.toDouble(),
+                      color: const Color(0xFF2563EB),
+                      width: 8,
+                      borderRadius: BorderRadius.circular(4),
+                      backDrawRodData: BackgroundBarChartRodData(
+                        show: true,
+                        toY: safeMaxY,
+                        color: isDark ? AppColors.darkBackground : const Color(0xFFF1F5F9),
+                      ),
+                    )],
+                  );
+                }).toList(),
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 20,
+                      getTitlesWidget: (value, meta) {
+                        final idx = value.toInt();
+                        if (idx < 0 || idx >= items.length) return const SizedBox.shrink();
+                        // Show day of month for every 3rd label
+                        if (idx % 3 != 0) return const SizedBox.shrink();
+                        final date = DateTime.tryParse(items[idx].date);
+                        final label = date != null ? '${date.day}' : '';
+                        return Text(label, style: GoogleFonts.poppins(fontSize: 9, color: Colors.grey));
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Container(width: 10, height: 10, decoration: BoxDecoration(color: const Color(0xFF2563EB), borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 6),
+            Text('Questions answered per day', style: GoogleFonts.poppins(fontSize: 11, color: Colors.grey)),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTrendSection(BuildContext context, PerformanceTrend trend) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCardBackground : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), offset: const Offset(0, 4), blurRadius: 12)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Performance Trend', style: GoogleFonts.poppins(fontSize: 16.sp, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A))),
+              _buildTrendIndicator(trend.trendDirection),
+            ],
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 180,
+            child: _buildTrendLineChart(trend.items),
+          ),
+          const SizedBox(height: 12),
+          Center(child: Text('Accuracy over last ${trend.days} days', style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTrendIndicator(String direction) {
+    IconData icon;
+    Color color;
+    String label;
+
+    if (direction.toLowerCase() == 'improving') {
+      icon = Icons.trending_up;
+      color = const Color(0xFF10B981);
+      label = 'Improving';
+    } else if (direction.toLowerCase() == 'declining') {
+      icon = Icons.trending_down;
+      color = const Color(0xFFEF4444);
+      label = 'Declining';
+    } else {
+      icon = Icons.trending_flat;
+      color = const Color(0xFFF59E0B);
+      label = 'Stable';
+    }
+
+    return Row(
+      children: [
+        Icon(icon, color: color, size: 16),
+        const SizedBox(width: 4),
+        Text(label, style: GoogleFonts.poppins(fontSize: 12.sp, color: color, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+
+  Widget _buildTrendLineChart(List<TrendEntry> items) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    
+    // Sort items by date ASC for chart
+    final sortedItems = List<TrendEntry>.from(items)..sort((a, b) => a.date.compareTo(b.date));
+    
+    return LineChart(
+      LineChartData(
+        gridData: const FlGridData(show: false),
+        titlesData: const FlTitlesData(show: false),
+        borderData: FlBorderData(show: false),
+        lineBarsData: [
+          LineChartBarData(
+            spots: sortedItems.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.accuracy)).toList(),
+            isCurved: true,
+            color: const Color(0xFF2563EB),
+            barWidth: 4,
+            isStrokeCapRound: true,
+            dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(
+              show: true,
+              color: const Color(0xFF2563EB).withOpacity(0.1),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStreakSection(BuildContext context, StreakStats streak) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCardBackground : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), offset: const Offset(0, 4), blurRadius: 12)],
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Activity Streak', style: GoogleFonts.poppins(fontSize: 16.sp, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A))),
+                  Text(streak.todayActive ? 'Keep it up!' : 'Start a quiz today', style: GoogleFonts.poppins(fontSize: 12.sp, color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B))),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(20)),
+                child: Row(children: [const Icon(Icons.local_fire_department, color: Color(0xFFD97706), size: 18), const SizedBox(width: 4), Text('${streak.currentStreak}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E)))]),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: streak.last30Days.skip(streak.last30Days.length - 7).map((day) {
+              final date = DateTime.parse(day.date);
+              final weekday = ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday - 1];
+              return Column(children: [
+                Text(weekday, style: GoogleFonts.poppins(fontSize: 10, color: isDark ? AppColors.darkTextTertiary : const Color(0xFF94A3B8))),
+                const SizedBox(height: 8),
+                Container(
+                  width: 32, height: 32,
+                  decoration: BoxDecoration(color: day.hasActivity ? const Color(0xFF2563EB) : (isDark ? AppColors.darkBackground : const Color(0xFFF1F5F9)), shape: BoxShape.circle),
+                  child: day.hasActivity ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
+                ),
+              ]);
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard(BuildContext context, String label, String value, {Color? color}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final valueColor = color ?? (isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A));
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 10),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCardBackground : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), offset: const Offset(0, 4), blurRadius: 12)],
+      ),
+      child: Column(children: [
+        Text(label, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500, color: isDark ? AppColors.darkTextSecondary : const Color(0xFF475569)), textAlign: TextAlign.center),
+        const SizedBox(height: 8),
+        Text(value, style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold, color: valueColor), textAlign: TextAlign.center),
+      ]),
+    );
+  }
+
+  Widget _buildDifficultySection(BuildContext context, List<DifficultyBreakdownItem> difficulty) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Map difficulty names to colors
+    Color getColor(String diff) {
+      switch (diff.toLowerCase()) {
+        case 'easy': return const Color(0xFF10B981);
+        case 'medium': return const Color(0xFFF59E0B);
+        case 'hard': return const Color(0xFFEF4444);
+        default: return const Color(0xFF6366F1);
+      }
+    }
+    String getLabel(String diff) {
+      if (diff.isEmpty || diff == 'null') return 'Untagged';
+      return diff[0].toUpperCase() + diff.substring(1);
+    }
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCardBackground : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Accuracy by Difficulty', style: GoogleFonts.poppins(fontSize: 16.sp, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A))),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: difficulty.map((item) {
+              return _buildDifficultyItem(
+                getLabel(item.difficulty),
+                item.accuracy / 100, // API returns 0-100, CircularProgressIndicator expects 0-1
+                getColor(item.difficulty),
+                item.total,
+                item.correct,
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDifficultyItem(String label, double accuracy, Color color, int total, int correct) {
+    return Column(children: [
+      Stack(alignment: Alignment.center, children: [
+        SizedBox(width: 60.w, height: 60.w, child: CircularProgressIndicator(value: accuracy.clamp(0.0, 1.0), strokeWidth: 8, backgroundColor: color.withOpacity(0.1), valueColor: AlwaysStoppedAnimation<Color>(color))),
+        Text('${(accuracy * 100).toInt()}%', style: GoogleFonts.poppins(fontSize: 12.sp, fontWeight: FontWeight.bold, color: color)),
+      ]),
+      const SizedBox(height: 8),
+      Text(label, style: GoogleFonts.poppins(fontSize: 12.sp, color: Colors.grey)),
+      Text('$correct/$total', style: GoogleFonts.poppins(fontSize: 10.sp, color: Colors.grey.shade400)),
+    ]);
+  }
+
+  Widget _buildPerformanceSummaryCard(
+    BuildContext context,
+    DashboardStatistics stats,
+    List<SubjectPerformance> subjectStats,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Use the standalone subjectStats if available, fallback to nested dashboard stats
+    final subjectPerformance = subjectStats.isNotEmpty ? subjectStats : stats.subjectPerformance;
+    // Strictly filter for 0% accuracy subjects for "Needs Focus"
+    final needsFocusSubjects = subjectPerformance.where((s) => s.accuracy == 0).toList();
+    // Use the strongest 3 weak subjects for radar or top 3 weakest
+    final radarSubjects = stats.weakestSubjects.take(3).toList();
+    final hasNoData = subjectPerformance.isEmpty && stats.global.totalQuizzes == 0;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCardBackground : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), offset: const Offset(0, 4), blurRadius: 12)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF2563EB).withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.insights, color: Color(0xFF2563EB), size: 20)),
+            const SizedBox(width: 12),
+            Text('Performance Insights', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A))),
+          ]),
+          if (hasNoData) ...[
+            const SizedBox(height: 24),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkBackground.withOpacity(0.5) : Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.analytics_outlined, color: Colors.grey.withOpacity(0.4), size: 48),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No data yet',
+                    style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: isDark ? AppColors.darkTextSecondary : Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Complete a quiz to see your performance chart',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            if (subjectPerformance.isNotEmpty) ...[
+              const SizedBox(height: 32),
+              Center(child: Text('Weakest Areas Radar', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B)))),
+              const SizedBox(height: 16),
+              _buildRadarChart(context, radarSubjects),
+              const SizedBox(height: 32),
+              Text('Subject Performance', style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A))),
+              const SizedBox(height: 20),
+              _buildSubjectBarChart(context, subjectPerformance),
+              const SizedBox(height: 24),
+            ],
+            if (needsFocusSubjects.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text('Needs Focus', style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: const Color(0xFFEF4444))),
+              const SizedBox(height: 12),
+              ...needsFocusSubjects.map((item) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [const Icon(Icons.priority_high, size: 16, color: Color(0xFFEF4444)), const SizedBox(width: 8), Expanded(child: Text(item.subject, style: GoogleFonts.poppins(fontSize: 14, color: isDark ? AppColors.darkTextSecondary : const Color(0xFF334155))))]),
+              )),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRadarChart(BuildContext context, List<SubjectPerformance> subjects) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (subjects.isEmpty) {
+      return Container(
+        height: 220.h,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkBackground.withOpacity(0.5) : Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.analytics_outlined, color: Colors.grey.withOpacity(0.5), size: 40),
+            const SizedBox(height: 12),
+            Text(
+              "Complete a quiz to see your performance chart",
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 13.sp,
+                color: Colors.grey,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    
+    // Ensure we have at least 3 points for a radar chart
+    final data = subjects.take(3).toList();
+    
+    return SizedBox(
+      height: 220.h,
+      child: RadarChart(
+        RadarChartData(
+          radarShape: RadarShape.polygon,
+          dataSets: [
+            RadarDataSet(
+              fillColor: const Color(0xFFFF5252).withOpacity(0.4), // Red fill from reference
+              borderColor: const Color(0xFFFF5252),
+              entryRadius: 4,
+              borderWidth: 2,
+              dataEntries: data.map((e) => RadarEntry(value: e.accuracy.toDouble())).toList(),
+            ),
+          ],
+          radarBackgroundColor: Colors.transparent,
+          borderData: FlBorderData(show: false),
+          radarBorderData: const BorderSide(color: Colors.transparent),
+          titlePositionPercentageOffset: 0.2,
+          titleTextStyle: GoogleFonts.poppins(
+            fontSize: 11.sp,
+            color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+            fontWeight: FontWeight.w600,
+          ),
+          getTitle: (index, angle) {
+            final subject = data[index].subject;
+            String label = subject.split('-').map((s) => s.isNotEmpty ? s[0].toUpperCase() + s.substring(1) : "").join(' ');
+            if (label.length > 15) label = '${label.substring(0, 12)}...';
+            return RadarChartTitle(text: label, angle: angle);
+          },
+          tickCount: 3,
+          ticksTextStyle: const TextStyle(color: Colors.transparent),
+          gridBorderData: BorderSide(
+            color: isDark ? AppColors.darkBorder : const Color(0xFFE2E8F0),
+            width: 1,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubjectBarChart(BuildContext context, List<SubjectPerformance> subjects) {
+    if (subjects.isEmpty) return const SizedBox.shrink();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final displayData = subjects.take(6).toList();
+    return SizedBox(height: 200, child: BarChart(BarChartData(alignment: BarChartAlignment.spaceAround, maxY: 100, barTouchData: BarTouchData(enabled: true), titlesData: FlTitlesData(show: true, bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (value, meta) { int index = value.toInt(); if (index < 0 || index >= displayData.length) return const SizedBox.shrink(); String name = displayData[index].subject; String code = name.split('-').map((s) => s.isNotEmpty ? s[0].toUpperCase() : "").join(''); return Padding(padding: const EdgeInsets.only(top: 8.0), child: Text(code, style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkTextTertiary : Colors.grey))); }, reservedSize: 28)), leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (value, meta) { if (value % 25 != 0) return const SizedBox.shrink(); return Text('${value.toInt()}%', style: GoogleFonts.poppins(fontSize: 10, color: isDark ? AppColors.darkTextTertiary : Colors.grey)); }, reservedSize: 35)), topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)), rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false))), gridData: FlGridData(show: true, drawVerticalLine: false, getDrawingHorizontalLine: (value) => FlLine(color: isDark ? AppColors.darkBorder : Colors.grey.shade200, strokeWidth: 1)), borderData: FlBorderData(show: false), barGroups: displayData.asMap().entries.map((entry) { return BarChartGroupData(x: entry.key, barRods: [BarChartRodData(toY: entry.value.accuracy.toDouble(), color: entry.value.accuracy >= 70 ? const Color(0xFF10B981) : const Color(0xFF2563EB), width: 16, borderRadius: const BorderRadius.vertical(top: Radius.circular(4)), backDrawRodData: BackgroundBarChartRodData(show: true, toY: 100, color: isDark ? AppColors.darkBackground : Colors.grey.shade100))]); }).toList())));
+  }
+
+  Widget _buildRecentActivitySection(BuildContext context) {
+    final historyAsync = ref.watch(quizHistoryProvider((page: 1, limit: 3, completedOnly: false)));
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Recent Activity',
+            style: GoogleFonts.poppins(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.bold,
+              color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        historyAsync.when(
+          data: (history) {
+            if (history.isEmpty) {
+              return Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkCardBackground : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+                ),
+                child: Center(
+                  child: Text(
+                    'No recent activity',
+                    style: GoogleFonts.poppins(color: Colors.grey),
+                  ),
+                ),
+              );
+            }
+            return Column(
+              children: history.map((item) => _buildRecentQuizItem(context, item)).toList(),
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('Failed to load history', style: GoogleFonts.poppins(color: Colors.red))),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecentQuizItem(BuildContext context, QuizSession quiz) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    final category = quiz.category ?? 'Practice Session';
+    final score = quiz.percentage?.toInt() ?? quiz.score?.toInt() ?? 0;
+    final status = quiz.status.toLowerCase();
+    final isCompleted = status == 'completed' || status == 'submitted';
+    
+    return GestureDetector(
+      onTap: () => _onQuizTap(context, quiz),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCardBackground : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withOpacity(0.02),
+                blurRadius: 8,
+                offset: const Offset(0, 2))
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: (isCompleted ? AppColors.primary : Colors.grey)
+                    .withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isCompleted ? Icons.check_circle_outline : Icons.pending_outlined,
+                color: isCompleted ? AppColors.primary : Colors.grey,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    category,
+                    style: GoogleFonts.poppins(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : const Color(0xFF0F172A),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    isCompleted ? 'Completed' : 'In Progress',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12.sp,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (isCompleted)
+              Text(
+                '$score%',
+                style: GoogleFonts.poppins(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                  color: score >= 70 ? const Color(0xFF10B981) : AppColors.primary,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onQuizTap(BuildContext context, QuizSession quiz) async {
+    final status = quiz.status.toLowerCase();
+    final attemptId = quiz.id;
+
+    if (attemptId.isEmpty || attemptId.startsWith('temp_')) return;
+
+    HapticHelper.lightImpact();
+
+    // Show loading
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      if (status == 'completed' || status == 'submitted') {
+        // Fetch full results including perQuestion and full questions if missing
+        final fullData = await ApiService.getAttemptResult(attemptId);
+        final session = QuizSession.fromJson(fullData);
+
+        if (!context.mounted) return;
+        Navigator.pop(context); // Close loading
+
+        // If questions are missing in result response (server-dependent), 
+        // we fallback to any available ones or show a minimal review.
+        if (session.questions.isEmpty && quiz.questions.isNotEmpty) {
+           // Merging might be needed if result API doesn't return full question text
+           // But usually GET /result returns everything.
+        }
+
+        final List<QuestionResult> results = session.perQuestion.map((pq) {
+          // Find question in the session or in the original quiz object
+          final question = session.questions.firstWhere(
+            (q) => q.id == pq.questionId,
+            orElse: () => quiz.questions.firstWhere(
+              (q) => q.id == pq.questionId,
+              orElse: () => Question(
+                id: pq.questionId, 
+                examId: '', 
+                content: 'Question details not available', 
+                options: [], 
+                correctAnswer: pq.correctOption,
+                metadata: QuestionMetadata(category: 'Unknown', difficulty: 'unknown', tags: [])
+              )
+            )
+          );
+          
+          return QuestionResult(
+            id: question.id,
+            text: question.content,
+            correctOptionId: pq.correctOption,
+            selectedOptionId: pq.selectedOption,
+            isCorrect: pq.isCorrect,
+            isSaved: false,
+            explanation: pq.explanation ?? question.explanation ?? 'No explanation',
+            options: question.options.map((o) => QuestionOption(id: o.key, text: o.text)).toList(),
+            category: question.metadata.category,
+          );
+        }).toList();
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ScreenQuizReview(
+              totalTime: session.durationSecondsValue,
+              correctAnswers: session.correctAnswersCount,
+              incorrectAnswers: session.wrongAnswersCount,
+              questions: results,
+            ),
+          ),
+        );
+      } else {
+        // Resume in-progress quiz
+        await ref.read(quizSessionProvider.notifier).loadQuiz(attemptId);
+        if (!context.mounted) return;
+        Navigator.pop(context); // Close loading
+
+        // Reset index to 0 for resumed quiz
+        ref.read(currentQuestionIndexProvider.notifier).state = 0;
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const ScreenQuickAssessment(),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) Navigator.pop(context);
+      debugPrint('❌ Quiz tap error: $e');
+    }
+  }
+}

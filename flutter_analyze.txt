@@ -1,0 +1,204 @@
+Analyzing cd_exam...                                            
+
+   info - Don't invoke 'print' in production code - extract.dart:10:5 - avoid_print
+   info - Don't invoke 'print' in production code - extract.dart:43:5 - avoid_print
+   info - Don't invoke 'print' in production code - extract.dart:45:5 - avoid_print
+   info - Don't invoke 'print' in production code - extract_schemas.dart:11:5 - avoid_print
+   info - Use interpolation to compose strings and values - extract_schemas.dart:17:20 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - extract_schemas.dart:25:20 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - extract_schemas.dart:27:20 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - extract_schemas.dart:30:24 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - extract_schemas.dart:30:38 - prefer_interpolation_to_compose_strings
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen10_enable_notifications.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen10_enable_notifications.dart:128:63 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen10_enable_notifications.dart:157:60 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen10_enable_notifications.dart:163:60 - deprecated_member_use
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\Screens\screen10_enable_notifications.dart:203:49 - prefer_const_literals_to_create_immutables
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen10_enable_notifications.dart:204:41 - prefer_const_constructors
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen11_track_across_apps.dart:6:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen11_track_across_apps.dart:44:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen11_track_across_apps.dart:53:44 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen11_track_across_apps.dart:59:46 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen12_focus_areas.dart:9:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen12_focus_areas.dart:152:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen12_focus_areas.dart:159:58 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen13_quiz_intro.dart:6:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen13_quiz_intro.dart:75:58 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen13_quiz_intro.dart:138:44 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen13_quiz_intro.dart:147:44 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen13_quiz_intro.dart:171:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen14_generating_plan.dart:9:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen15_study_plan.dart:7:9 - use_super_parameters
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:41:39 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:71:44 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:72:45 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:74:42 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:75:45 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:129:39 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:130:39 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:134:41 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen15_study_plan.dart:164:42 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen15_study_plan.dart:168:63 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen16_premium_plan.dart:10:9 - use_super_parameters
+   info - Don't use 'BuildContext's across async gaps - lib\Screens\screen16_premium_plan.dart:68:27 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\Screens\screen16_premium_plan.dart:75:27 - use_build_context_synchronously
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen16_premium_plan.dart:275:25 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen16_premium_plan.dart:329:11 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen16_premium_plan.dart:357:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen18_dashboard.dart:15:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen18_dashboard.dart:50:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen2_how_we_help.dart:9:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen2_how_we_help.dart:108:51 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen3_proven_success.dart:6:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen4_pass_guarantee.dart:6:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen5_unlock_features.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen5_unlock_features.dart:179:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen5_unlock_features.dart:330:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen5_unlock_features.dart:448:54 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen6_assessment_welcome.dart:20:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen6_assessment_welcome.dart:332:62 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen6_assessment_welcome.dart:361:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen6_assessment_welcome.dart:364:54 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen7_self_assessment.dart:9:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen8_score_goal.dart:9:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen9_practice_schedule.dart:9:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_cbt_assessment.dart:13:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_cbt_assessment.dart:363:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_cbt_assessment.dart:441:39 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_cbt_assessment.dart:500:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_chatbot.dart:187:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_chatbot.dart:272:37 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_chatbot.dart:294:24 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_chatbot.dart:341:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:236:40 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:238:59 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:271:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:274:56 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_daily_streak_flashcards.dart:280:32 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:451:39 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\Screens\screen_daily_streak_flashcards.dart:549:28 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:565:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:570:46 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:589:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_daily_streak_flashcards.dart:619:48 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_dashboard_home.dart:16:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_dashboard_home.dart:90:58 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\Screens\screen_dashboard_home.dart:326:39 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_dashboard_home.dart:373:33 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_dashboard_home.dart:557:21 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_dashboard_home.dart:607:28 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_dashboard_home.dart:637:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_dashboard_home.dart:677:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_dashboard_home.dart:750:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_dashboard_home.dart:780:29 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_exam_date.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:99:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:176:44 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:210:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:239:44 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:276:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:305:44 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:340:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:425:39 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:530:38 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_exam_date.dart:543:38 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_question_paper.dart:8:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_question_paper.dart:54:43 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_quick_assessment.dart:10:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_quiz_review.dart:44:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_quiz_review.dart:139:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_quiz_review.dart:223:33 - deprecated_member_use
+   info - Unnecessary use of 'toList' in a spread - lib\Screens\screen_quiz_review.dart:275:12 - unnecessary_to_list_in_spreads
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_quiz_review.dart:288:33 - deprecated_member_use
+   info - Unnecessary use of 'toList' in a spread - lib\Screens\screen_quiz_review.dart:402:14 - unnecessary_to_list_in_spreads
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_quiz_review.dart:456:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_quizzes.dart:11:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_quizzes.dart:52:58 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_quizzes.dart:270:35 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_quizzes.dart:303:15 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_quizzes.dart:323:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_results.dart:8:9 - use_super_parameters
+   info - The private field _currentPage could be 'final' - lib\Screens\screen_results.dart:15:7 - prefer_final_fields
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_results.dart:74:50 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_results.dart:241:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_results.dart:258:37 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_settings.dart:11:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_settings.dart:53:58 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\Screens\screen_settings.dart:254:54 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\Screens\screen_settings.dart:257:50 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\Screens\screen_settings.dart:269:54 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\Screens\screen_settings.dart:272:50 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_settings.dart:319:46 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_settings.dart:341:37 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_settings.dart:391:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_settings.dart:437:33 - deprecated_member_use
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\Screens\screen_settings.dart:457:13 - deprecated_member_use
+   info - 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre - lib\Screens\screen_settings.dart:461:32 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_settings.dart:480:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_settings.dart:953:33 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\Screens\screen_settings.dart:1065:46 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\Screens\screen_settings.dart:1070:23 - use_build_context_synchronously
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_settings.dart:1072:47 - prefer_const_constructors
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\Screens\screen_settings.dart:1079:46 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\Screens\screen_settings.dart:1083:42 - use_build_context_synchronously
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_settings.dart:1147:59 - prefer_const_constructors
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_startup_flashcards.dart:30:9 - use_super_parameters
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_startup_flashcards.dart:129:13 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_startup_flashcards.dart:173:27 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_startup_flashcards.dart:184:25 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\Screens\screen_startup_flashcards.dart:184:39 - prefer_const_constructors
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_startup_flashcards.dart:247:9 - use_super_parameters
+   info - Don't use 'BuildContext's across async gaps - lib\Screens\screen_startup_flashcards.dart:308:28 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_startup_flashcards.dart:365:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_startup_flashcards.dart:384:54 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\Screens\screen_stats.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_stats.dart:68:50 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_stats.dart:285:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_stats.dart:328:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\screen_stats.dart:342:50 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\Screens\welcome_screen.dart:190:49 - deprecated_member_use
+   info - 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\config\app_theme.dart:16:9 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\main.dart:92:14 - prefer_const_constructors
+warning - The value of the local variable 'statuses' isn't used - lib\main.dart:98:9 - unused_local_variable
+   info - Dangling library doc comment - lib\models\models.dart:1:1 - dangling_library_doc_comments
+warning - Unused import: '../services/api/api_service.dart' - lib\providers\analytics_provider.dart:2:8 - unused_import
+warning - Unused import: 'user_provider.dart' - lib\providers\analytics_provider.dart:4:8 - unused_import
+warning - The value of the local variable 'examId' isn't used - lib\providers\analytics_provider.dart:11:9 - unused_local_variable
+warning - Unused import: 'user_provider.dart' - lib\providers\exam_provider.dart:5:8 - unused_import
+   info - Dangling library doc comment - lib\providers\providers.dart:1:1 - dangling_library_doc_comments
+warning - Unused import: 'user_provider.dart' - lib\providers\quiz_provider.dart:5:8 - unused_import
+warning - Unused import: 'app_init_provider.dart' - lib\providers\user_provider.dart:5:8 - unused_import
+   info - Statements in an if should be enclosed in a block - lib\providers\user_provider.dart:58:9 - curly_braces_in_flow_control_structures
+   info - Use 'const' with the constructor to improve performance - lib\services\api\api_client.dart:20:25 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\services\api\api_client.dart:21:25 - prefer_const_constructors
+warning - Unused import: '../../models/question_model.dart' - lib\services\api\api_service.dart:2:8 - unused_import
+warning - Unused import: '../../models/analytics_model.dart' - lib\services\api\api_service.dart:5:8 - unused_import
+warning - Unused import: '../secure_storage_service.dart' - lib\services\api\api_service.dart:9:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\widgets\cbt_widgets\cbt_question_shape.dart:18:9 - use_super_parameters
+   info - Use 'const' with the constructor to improve performance - lib\widgets\cbt_widgets\cbt_question_shape.dart:96:26 - prefer_const_constructors
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\widgets\cbt_widgets\cbt_question_shape.dart:99:19 - prefer_const_literals_to_create_immutables
+   info - Use 'const' with the constructor to improve performance - lib\widgets\cbt_widgets\cbt_question_shape.dart:119:26 - prefer_const_constructors
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\widgets\cbt_widgets\cbt_question_shape.dart:122:19 - prefer_const_literals_to_create_immutables
+   info - Use 'const' with the constructor to improve performance - lib\widgets\cbt_widgets\cbt_question_shape.dart:142:26 - prefer_const_constructors
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\widgets\cbt_widgets\cbt_question_shape.dart:145:19 - prefer_const_literals_to_create_immutables
+   info - Use 'const' with the constructor to improve performance - lib\widgets\cbt_widgets\cbt_question_shape.dart:165:26 - prefer_const_constructors
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\widgets\cbt_widgets\cbt_question_shape.dart:168:19 - prefer_const_literals_to_create_immutables
+   info - Use 'const' with the constructor to improve performance - lib\widgets\cbt_widgets\cbt_question_shape.dart:182:26 - prefer_const_constructors
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\widgets\cbt_widgets\cbt_question_shape.dart:185:19 - prefer_const_literals_to_create_immutables
+   info - Parameter 'key' could be a super parameter - lib\widgets\cbt_widgets\question_palette_panel.dart:14:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\cbt_widgets\question_status_legend.dart:13:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\flashcard_carousel.dart:24:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\flashcard_carousel.dart:168:46 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\flashcard_carousel.dart:185:37 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\flashcard_carousel.dart:201:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\flashcard_carousel.dart:209:47 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\flashcard_carousel.dart:215:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\flashcard_carousel.dart:232:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\flashcard_carousel.dart:260:37 - deprecated_member_use
+   info - Don't invoke 'print' in production code - parse_errors.dart:25:3 - avoid_print
+   info - Don't invoke 'print' in production code - parse_swagger.dart:11:5 - avoid_print
+   info - Use interpolation to compose strings and values - parse_swagger.dart:22:24 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - parse_swagger.dart:24:13 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - parse_swagger.dart:26:13 - prefer_interpolation_to_compose_strings
+   info - Use interpolation to compose strings and values - parse_swagger.dart:28:13 - prefer_interpolation_to_compose_strings
+

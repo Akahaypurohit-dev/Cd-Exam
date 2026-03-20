@@ -1,0 +1,1 @@
+import 'dart:io'; import 'dart:convert'; void main() { final s = jsonDecode(File('swagger.json').readAsStringSync()); print('POST /attempts:'); print(jsonEncode(s['paths']['/api/v1/attempts']['post']['requestBody'])); print('PUT /profile:'); print(jsonEncode(s['paths']['/api/v1/user-exams/me/profile']['put']['requestBody'])); }

@@ -1,0 +1,47 @@
+{
+  "tags": [
+    "UserExam"
+  ],
+  "summary": "Get a single subject by slug",
+  "description": "Returns `{ name, slug, weightage }` for one subject in the current exam.",
+  "parameters": [
+    {
+      "schema": {
+        "type": "string",
+        "minLength": 1,
+        "example": "project-management",
+        "description": "URL slug of the exam subject"
+      },
+      "required": true,
+      "description": "URL slug of the exam subject",
+      "name": "slug",
+      "in": "path"
+    }
+  ],
+  "responses": {
+    "200": {
+      "description": "Subject found.",
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean"
+              },
+              "data": {
+                "nullable": true
+              }
+            },
+            "required": [
+              "success"
+            ]
+          }
+        }
+      }
+    },
+    "404": {
+      "description": "Subject not found."
+    }
+  }
+}

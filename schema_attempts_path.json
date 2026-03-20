@@ -1,0 +1,35 @@
+{
+  "tags": [
+    "Quiz Attempts"
+  ],
+  "summary": "Start a quiz attempt",
+  "description": "Creates a new IN_PROGRESS quiz attempt. Accepts either a `templateId` or practice mode config `{ mode, totalQuestions, subjects?, difficulty? }`. Returns sanitized questions (no `answer` field) and session metadata. Duration is clamped: `totalQ × 30s ≤ duration ≤ totalQ × 120s`.",
+  "requestBody": {
+    "description": "Start attempt payload (template or practice mode)",
+    "content": {
+      "application/json": {
+        "schema": {
+          "$ref": "#/components/schemas/StartAttemptBody"
+        }
+      }
+    }
+  },
+  "responses": {
+    "201": {
+      "description": "Attempt started successfully.",
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/AttemptStartResponse"
+          }
+        }
+      }
+    },
+    "404": {
+      "description": "Template not found"
+    },
+    "422": {
+      "description": "Insufficient questions available"
+    }
+  }
+}

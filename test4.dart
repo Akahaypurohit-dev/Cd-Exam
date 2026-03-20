@@ -1,0 +1,1 @@
+import 'dart:io'; import 'dart:convert'; void main() { final s = jsonDecode(File('swagger.json').readAsStringSync()); File('schema_out.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert(s['components']['schemas']['SaveProfileBody'])); }

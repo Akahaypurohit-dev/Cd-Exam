@@ -1,0 +1,10 @@
+{
+  "description": "Profile fields to save.",
+  "content": {
+    "application/json": {
+      "schema": {
+        "$ref": "#/components/schemas/SaveProfileBody"
+      }
+    }
+  }
+}

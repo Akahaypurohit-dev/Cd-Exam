@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "properties": {
+    "questionId": {
+      "type": "string",
+      "example": "64ab1234ef5678901234abcd"
+    },
+    "text": {
+      "type": "string",
+      "description": "Explanation of the question",
+      "example": "PMBOK stands for Project Management Body of Knowledge."
+    },
+    "question": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "answer": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "type": {
+      "type": "string",
+      "example": "MCQ"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "bookmark",
+        "random"
+      ],
+      "description": "Whether this card came from a user bookmark or was randomly selected"
+    }
+  },
+  "required": [
+    "questionId",
+    "text",
+    "question",
+    "options",
+    "answer",
+    "tags",
+    "type",
+    "source"
+  ]
+}

@@ -1,0 +1,489 @@
+import 'package:cd_exam/Screens/screen16_premium_plan.dart';
+import 'package:cd_exam/Screens/screen_quick_assessment.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:cd_exam/config/app_colors.dart';
+import 'package:animate_do/animate_do.dart';
+import '../widgets/common_header.dart';
+import '../widgets/error_illustration.dart';
+import '../utils/haptic_helper.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/providers.dart';
+
+class ScreenQuizzes extends ConsumerStatefulWidget {
+  const ScreenQuizzes({super.key});
+
+  @override
+  ConsumerState<ScreenQuizzes> createState() => _ScreenQuizzesState();
+}
+
+class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
+  // Navigation index is managed by provider
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top Header with branding and premium button
+            CommonHeader(
+              onPremiumPressed: () {
+                HapticHelper.lightImpact();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const Screen16PremiumPlan(),
+                  ),
+                );
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+              child: Row(
+                children: [
+                  Text(
+                    'PMI CAPM',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: Theme.of(context).brightness == Brightness.dark 
+                          ? AppColors.darkTextTertiary 
+                          : AppColors.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Quizzes Title
+            _buildTitle(context),
+
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Your Quizzes Section
+                    FadeInDown(
+                      duration: const Duration(milliseconds: 500),
+                      child: Text(
+                        'Your Quizzes',
+                        style: GoogleFonts.poppins(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).brightness == Brightness.dark 
+                              ? AppColors.darkTextPrimary 
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Daily Quiz
+                    _buildQuizCard(
+                      context: context,
+                      title: 'Daily Quiz',
+                      subtitle: '(20 Questions)',
+                      isLocked: false,
+                      onTap: () => _startDailyQuiz(context),
+                      index: 0,
+                    ),
+
+                    // 10 Quick Questions
+                    _buildQuizCard(
+                      context: context,
+                      title: '10 Quick Questions',
+                      subtitle: '10 random questions',
+                      isLocked: false,
+                      onTap: () => _startQuickQuiz(context, 10),
+                      index: 1,
+                    ),
+
+                    // 20 Quick Questions (Locked)
+                    _buildQuizCard(
+                      context: context,
+                      title: '20 Quick Questions',
+                      subtitle: 'Unlock to start 20 random quiz',
+                      isLocked: true,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const Screen16PremiumPlan(),
+                          ),
+                        );
+                      },
+                      index: 2,
+                    ),
+
+                    // Missed Questions (Locked)
+                    _buildQuizCard(
+                      context: context,
+                      title: 'Missed Questions',
+                      subtitle: 'Unlock to view Missed Questions questions',
+                      isLocked: true,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const Screen16PremiumPlan(),
+                          ),
+                        );
+                      },
+                      index: 3,
+                    ),
+
+                    // Bookmarked Questions (Locked)
+                    _buildQuizCard(
+                      context: context,
+                      title: 'Bookmarked Questions',
+                      subtitle: 'Unlock to view Bookmarked Questions questions',
+                      isLocked: true,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const Screen16PremiumPlan(),
+                          ),
+                        );
+                      },
+                      index: 4,
+                    ),
+
+                    // Exam Simulation (Locked)
+                    _buildQuizCard(
+                      context: context,
+                      title: 'Exam Simulation',
+                      subtitle: 'Unlock to start exam simulation',
+                      isLocked: true,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const Screen16PremiumPlan(),
+                          ),
+                        );
+                      },
+                      index: 5,
+                    ),
+
+                    const SizedBox(height: 32),
+
+                    // Categories Section
+                    FadeInUp(
+                      duration: const Duration(milliseconds: 500),
+                      delay: const Duration(milliseconds: 350),
+                      child: Text(
+                        'Categories',
+                        style: GoogleFonts.poppins(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).brightness == Brightness.dark 
+                              ? AppColors.darkTextPrimary 
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Category Cards
+                    _buildCategoryCard(
+                      context,
+                      'I. Project Management Fundamentals and Core Concepts',
+                      '10 questions',
+                      index: 0,
+                    ),
+                    _buildCategoryCard(
+                      context,
+                      'II. Predictive, Plan-Based Methodologies',
+                      '10 questions',
+                      index: 1,
+                    ),
+                    _buildCategoryCard(
+                      context,
+                      'III. Agile Frameworks/Methodologies',
+                      '10 questions',
+                      index: 2,
+                    ),
+                    _buildCategoryCard(
+                      context,
+                      'IV. Business Analysis Frameworks',
+                      '10 questions',
+                      index: 3,
+                    ),
+
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTitle(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Center(
+        child: FadeInDown(
+          duration: const Duration(milliseconds: 500),
+          child: Text(
+            'Quizzes',
+            style: GoogleFonts.poppins(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).brightness == Brightness.dark 
+                  ? AppColors.darkTextPrimary 
+                  : AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuizCard({
+    required BuildContext context,
+    required String title,
+    required String subtitle,
+    required bool isLocked,
+    required VoidCallback onTap,
+    int index = 0,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    return FadeInUp(
+      duration: const Duration(milliseconds: 500),
+      delay: Duration(milliseconds: 100 + (index * 50)),
+      child: GestureDetector(
+        onTap: () {
+          HapticHelper.lightImpact();
+          onTap();
+        },
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkCardBackground : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                offset: const Offset(0, 4),
+                blurRadius: 12,
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                        color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isLocked)
+                const Icon(
+                  Icons.lock,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryCard(BuildContext context, String title, String subtitle, {int index = 0}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return FadeInUp(
+      duration: const Duration(milliseconds: 500),
+      delay: Duration(milliseconds: 400 + (index * 50)),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCardBackground : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              offset: const Offset(0, 4),
+              blurRadius: 12,
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Quiz starting methods
+  Future<void> _startDailyQuiz(BuildContext context) async {
+    final examId = ref.read(currentExamIdProvider);
+    if (examId == null) {
+      _showError(context, 'No exam selected');
+      return;
+    }
+
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+
+    try {
+      // Start daily quiz
+      await ref.read(quizSessionProvider.notifier).startDailyQuiz(
+            examId: examId,
+          );
+
+      // Close loading dialog
+      if (context.mounted) Navigator.pop(context);
+
+      // Reset index for daily quiz
+      ref.read(currentQuestionIndexProvider.notifier).state = 0;
+
+      // Navigate to quiz screen
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const ScreenQuickAssessment(),
+          ),
+        );
+      }
+    } catch (e) {
+      // Close loading dialog
+      if (context.mounted) Navigator.pop(context);
+      // Show error
+      if (context.mounted) {
+        _showError(context, 'Failed to start daily quiz: ${e.toString()}');
+      }
+    }
+  }
+
+  Future<void> _startQuickQuiz(BuildContext context, int questionCount) async {
+    final examId = ref.read(currentExamIdProvider);
+    if (examId == null) {
+      _showError(context, 'No exam selected');
+      return;
+    }
+
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+
+    try {
+      // Start quick quiz
+      await ref.read(quizSessionProvider.notifier).startQuiz(
+            examId: examId,
+            questionCount: questionCount,
+          );
+
+      // Close loading dialog
+      if (context.mounted) Navigator.pop(context);
+
+      // Reset index to 0 for new quiz
+      ref.read(currentQuestionIndexProvider.notifier).state = 0;
+
+      // Navigate to quiz screen
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const ScreenQuickAssessment(),
+          ),
+        );
+      }
+    } catch (e) {
+      // Close loading dialog
+      if (context.mounted) Navigator.pop(context);
+      // Show error
+      if (context.mounted) {
+        _showError(context, ' Failed to start quiz: ${e.toString()}');
+      }
+    }
+  }
+
+  void _showError(BuildContext context, String message) {
+    HapticHelper.mediumImpact();
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ErrorIllustration(
+                type: IllustrationType.error,
+                title: 'Error',
+                message: message,
+                onRetry: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

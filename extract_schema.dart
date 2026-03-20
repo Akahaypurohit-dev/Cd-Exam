@@ -1,0 +1,1 @@
+import 'dart:io'; import 'dart:convert'; void main() { final s = jsonDecode(File('swagger.json').readAsStringSync()); final out = s['paths']['/api/v1/attempts/history/completed']['get']; File('schema_history_completed.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert(out)); }

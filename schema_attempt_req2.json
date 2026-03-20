@@ -1,0 +1,16 @@
+{
+  "TemplateModeBody": {
+    "type": "object",
+    "properties": {
+      "templateId": {
+        "type": "string",
+        "minLength": 24,
+        "maxLength": 24,
+        "description": "QuizTemplate ObjectId"
+      }
+    },
+    "required": [
+      "templateId"
+    ]
+  }
+}

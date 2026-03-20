@@ -1,0 +1,54 @@
+{
+  "MockExamBody": null,
+  "PracticeModeBody": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": [
+          "PRACTICE"
+        ]
+      },
+      "totalQuestions": {
+        "type": "integer",
+        "minimum": 5,
+        "maximum": 50,
+        "description": "Number of questions for practice session"
+      },
+      "subjects": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Filter by subject slugs"
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "description": "Filter by difficulty level"
+      },
+      "duration": {
+        "type": "number",
+        "description": "Duration of the practice session in minutes"
+      }
+    },
+    "required": [
+      "mode",
+      "totalQuestions"
+    ]
+  },
+  "StartAttemptBody": {
+    "anyOf": [
+      {
+        "$ref": "#/components/schemas/TemplateModeBody"
+      },
+      {
+        "$ref": "#/components/schemas/PracticeModeBody"
+      }
+    ]
+  }
+}

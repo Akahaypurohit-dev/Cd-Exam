@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "properties": {
+    "success": {
+      "type": "boolean"
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "examSubjectSlug": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "question",
+              "options",
+              "examSubjectSlug",
+              "type"
+            ]
+          }
+        }
+      },
+      "required": [
+        "attemptId",
+        "expiresAt",
+        "durationSeconds",
+        "questions"
+      ]
+    }
+  },
+  "required": [
+    "success",
+    "data"
+  ],
+  "description": "Attempt started — includes sanitized questions (no correct answers)"
+}

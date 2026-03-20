@@ -1,0 +1,27 @@
+{
+  "get": {
+    "tags": [
+      "Flashcards"
+    ],
+    "summary": "Get daily flashcards",
+    "description": "Returns a personalized set of daily flashcard for the authenticated user.\n\n**Priority logic:**\n1. First picks from the user's bookmarked questions (those with an `explanation`).\n2. If bookmarks are insufficient, randomly selects remaining questions from the current exam.\n\nThe flashcard `text` is derived from the underlying question's `explanation` field.",
+    "responses": {
+      "200": {
+        "description": "Array of flashcard objects with source indicator.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DailyFlashcardResponse"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Unauthorized — missing or invalid Firebase token."
+      },
+      "404": {
+        "description": "Exam not found."
+      }
+    }
+  }
+}

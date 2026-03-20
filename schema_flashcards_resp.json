@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "success": {
+      "type": "boolean"
+    },
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/FlashcardItem"
+      }
+    }
+  },
+  "required": [
+    "success",
+    "data"
+  ],
+  "description": "Daily personalised flashcard set"
+}

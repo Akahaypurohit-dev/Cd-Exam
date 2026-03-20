@@ -1,0 +1,60 @@
+{
+  "type": "object",
+  "properties": {
+    "proficiencyLevel": {
+      "type": "string",
+      "enum": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "description": "Self-assessed skill level.",
+      "example": "Intermediate"
+    },
+    "targetScoreGoal": {
+      "type": "string",
+      "enum": [
+        "Passing",
+        "HighPass",
+        "Mastery"
+      ],
+      "description": "Score goal for this exam.",
+      "example": "HighPass"
+    },
+    "preferredStudyTime": {
+      "type": "string",
+      "enum": [
+        "Morning",
+        "Afternoon",
+        "Evening"
+      ],
+      "description": "When the user prefers to study.",
+      "example": "Morning"
+    },
+    "focusAreas": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 24,
+        "maxLength": 24
+      },
+      "description": "Array of ExamSubject ObjectIds the user wants to prioritise.",
+      "example": [
+        "64ab1234ef5678901234abcd"
+      ]
+    },
+    "examDate": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Planned exam date (ISO 8601). Must be at least 1 week in advance.",
+      "example": "2026-06-15T00:00:00.000Z"
+    },
+    "dailyQuestionGoal": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Number of questions the user aims to answer per day.",
+      "example": 20
+    }
+  }
+}

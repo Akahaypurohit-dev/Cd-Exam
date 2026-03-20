@@ -1,0 +1,394 @@
+import 'package:flutter/material.dart';
+import 'package:animate_do/animate_do.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../config/app_colors.dart';
+import '../providers/providers.dart';
+import '../widgets/common_header.dart';
+import '../widgets/error_illustration.dart';
+import '../widgets/skeleton_loader.dart';
+import '../utils/haptic_helper.dart';
+import 'screen16_premium_plan.dart';
+import 'screen_quiz_review.dart' as review;
+import '../services/api/api_service.dart';
+import '../models/quiz_session_model.dart';
+
+class ScreenResults extends ConsumerStatefulWidget {
+  const ScreenResults({super.key});
+
+  @override
+  ConsumerState<ScreenResults> createState() => _ScreenResultsState();
+}
+
+class _ScreenResultsState extends ConsumerState<ScreenResults>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  final int _currentPage = 1;
+  final int _pageSize = 20;
+  bool _isFetchingDetails = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allHistoryAsync = ref.watch(
+      quizHistoryProvider((page: _currentPage, limit: _pageSize, completedOnly: false)),
+    );
+    final completedHistoryAsync = ref.watch(
+      quizHistoryProvider((page: _currentPage, limit: _pageSize, completedOnly: true)),
+    );
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            CommonHeader(
+              onPremiumPressed: () {
+                HapticHelper.lightImpact();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const Screen16PremiumPlan(),
+                  ),
+                );
+              },
+            ),
+            _buildTitle(context),
+            
+            // TabBar
+            Container(
+              margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkCardBackground : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                indicator: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                labelColor: Colors.white,
+                unselectedLabelColor: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
+                labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14.sp),
+                tabs: const [
+                  Tab(text: 'All Attempts'),
+                  Tab(text: 'Completed'),
+                ],
+              ),
+            ),
+
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  // All Attempts Tab
+                  allHistoryAsync.when(
+                    data: (history) => history.isEmpty 
+                        ? _buildEmptyState("No attempts yet", "Start your first quiz to see it here.")
+                        : _buildQuizList(history),
+                    loading: () => const ListSkeleton(),
+                    error: (error, stack) => _buildErrorState(context, error.toString()),
+                  ),
+                  
+                  // Completed Tab
+                  completedHistoryAsync.when(
+                    data: (history) => history.isEmpty 
+                        ? _buildEmptyState("No completed quizzes", "Finish a quiz to see your results here.")
+                        : _buildQuizList(history),
+                    loading: () => const ListSkeleton(),
+                    error: (error, stack) => _buildErrorState(context, error.toString()),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTitle(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+      child: FadeInDown(
+        duration: const Duration(milliseconds: 500),
+        child: Text(
+          'History & Results',
+          style: GoogleFonts.poppins(
+            fontSize: 24.sp,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).brightness == Brightness.dark 
+                ? AppColors.darkTextPrimary 
+                : AppColors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(String title, String message) {
+    return ErrorIllustration(
+      type: IllustrationType.empty,
+      title: title,
+      message: message,
+    );
+  }
+
+  Widget _buildErrorState(BuildContext context, String error) {
+    return ErrorIllustration(
+      type: IllustrationType.error,
+      title: 'Failed to load results',
+      message: error,
+      onRetry: () => setState(() {}),
+    );
+  }
+
+  Widget _buildQuizList(List quizHistory) {
+    return ListView.builder(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      itemCount: quizHistory.length,
+      itemBuilder: (context, index) {
+        final quiz = quizHistory[index];
+        return FadeInUp(
+          duration: const Duration(milliseconds: 500),
+          delay: Duration(milliseconds: index * 50),
+          child: _buildQuizCard(context, quiz),
+        );
+      },
+    );
+  }
+
+  Widget _buildQuizCard(BuildContext context, dynamic quizItem) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Map<String, dynamic> quiz = quizItem is Map ? quizItem as Map<String, dynamic> : (quizItem as dynamic).toJson();
+    
+    final status = quiz['status']?.toString().toLowerCase() ?? 'completed';
+    final isCompleted = status == 'completed' || status == 'submitted';
+    
+    // Map backend fields correctly
+    final totalQuestions = (quiz['totalQuestions'] as num?)?.toInt() ?? 
+                          (quiz['questionCount'] as num?)?.toInt() ?? 0;
+    final correctAnswers = (quiz['correct'] as num?)?.toInt() ?? 
+                          (quiz['correctAnswersCount'] as num?)?.toInt() ?? 0;
+    final score = (quiz['percentage'] as num?)?.toDouble() ?? 
+                  (quiz['score'] as num?)?.toDouble() ?? 0.0;
+    
+    final dateStr = quiz['submittedAt'] ?? quiz['endTime'] ?? quiz['startedAt'] ?? quiz['startTime'] ?? DateTime.now().toIso8601String();
+    final dateDisplay = DateTime.tryParse(dateStr) ?? DateTime.now();
+    final formattedDate = DateFormat('MMM dd, HH:mm').format(dateDisplay);
+    final category = quiz['category'] ?? 'Practice Session';
+
+    Color scoreColor;
+    if (!isCompleted) {
+      scoreColor = Colors.grey;
+    } else if (score >= 80) {
+      scoreColor = const Color(0xFF10B981);
+    } else if (score >= 60) {
+      scoreColor = const Color(0xFFF59E0B);
+    } else {
+      scoreColor = const Color(0xFFEF4444);
+    }
+
+    return InkWell(
+      onTap: _isFetchingDetails ? null : () {
+        if (isCompleted) {
+           _navigateToReview(quiz['attemptId'] ?? quiz['_id'] ?? '');
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('This session is still in progress.')),
+          );
+        }
+      },
+      borderRadius: BorderRadius.circular(16.r),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 16.h),
+        padding: EdgeInsets.all(20.w),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCardBackground : Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8.r,
+              offset: Offset(0, 2.h),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: scoreColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        !isCompleted ? Icons.pending_actions : (score >= 70 ? Icons.check_circle : Icons.cancel),
+                        size: 16,
+                        color: scoreColor,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        !isCompleted ? 'IN PROGRESS' : '${score.toInt()}%',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: scoreColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  formattedDate,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: isDark ? AppColors.darkTextTertiary : const Color(0xFF94A3B8),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              category,
+              style: GoogleFonts.poppins(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  Icons.quiz,
+                  size: 16,
+                  color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  isCompleted ? '$correctAnswers/$totalQuestions correct' : '$totalQuestions Questions',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _navigateToReview(String attemptId) async {
+    if (attemptId.isEmpty) return;
+    
+    setState(() => _isFetchingDetails = true);
+    HapticHelper.lightImpact();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      ),
+    );
+
+    try {
+      // For completed quizzes, the result endpoint is more authoritative for evaluation data.
+      // We try getAttemptResult first, falling back to getAttemptById if that fails.
+      Map<String, dynamic> sessionData;
+      try {
+        sessionData = await ApiService.getAttemptResult(attemptId);
+      } catch (e) {
+        debugPrint('ℹ️ getAttemptResult failed, falling back to getAttemptById: $e');
+        sessionData = await ApiService.getAttemptById(attemptId);
+      }
+
+      final session = QuizSession.fromJson(sessionData['data'] ?? sessionData);
+      
+      if (!mounted) return;
+      Navigator.pop(context);
+
+      final List<review.QuestionResult> reviewQuestions = [];
+      
+      for (int i = 0; i < session.questions.length; i++) {
+        final q = session.questions[i];
+        final answer = session.answers.firstWhere(
+          (a) => a.questionId == q.id,
+          orElse: () => SubmittedAnswer(questionId: q.id),
+        );
+        
+        reviewQuestions.add(review.QuestionResult(
+          id: q.id,
+          text: q.content,
+          correctOptionId: q.correctAnswer,
+          selectedOptionId: answer.selectedOption,
+          isCorrect: answer.selectedOption == q.correctAnswer,
+          isSaved: false, 
+          explanation: q.explanation ?? '',
+          category: q.metadata.category,
+          options: q.options.map((o) => review.QuestionOption(
+            id: o.key,
+            text: o.text,
+          )).toList(),
+        ));
+      }
+
+      final totalTime = session.endTime != null 
+          ? session.endTime!.difference(session.startTime).inSeconds 
+          : 0;
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => review.ScreenQuizReview(
+            totalTime: totalTime,
+            correctAnswers: session.correctAnswersCount,
+            incorrectAnswers: session.questions.length - session.correctAnswersCount,
+            questions: reviewQuestions,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to load quiz details: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isFetchingDetails = false);
+      }
+    }
+  }
+}
+
+
