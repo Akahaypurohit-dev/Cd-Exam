@@ -22,23 +22,22 @@ class AiService {
       );
 
       final stream = response.data.stream as Stream<List<int>>;
-
+      
       await for (final chunk in stream) {
         final decoded = utf8.decode(chunk);
         final lines = decoded.split('\n');
-
+        
         for (final line in lines) {
           if (line.isEmpty) continue;
-
+          
           try {
             // Usually JSON lines or SSE format
-            final jsonStr =
-                line.startsWith('data: ') ? line.substring(6) : line;
+            final jsonStr = line.startsWith('data: ') ? line.substring(6) : line;
             if (jsonStr.trim() == '[DONE]') {
               yield AiTextResponse(text: '', done: true);
               continue;
             }
-
+            
             final Map<String, dynamic> data = json.decode(jsonStr);
             yield AiTextResponse.fromJson(data);
           } catch (e) {
@@ -62,22 +61,21 @@ class AiService {
       );
 
       final stream = response.data.stream as Stream<List<int>>;
-
+      
       await for (final chunk in stream) {
         final decoded = utf8.decode(chunk);
         final lines = decoded.split('\n');
-
+        
         for (final line in lines) {
           if (line.isEmpty) continue;
-
+          
           try {
-            final jsonStr =
-                line.startsWith('data: ') ? line.substring(6) : line;
+            final jsonStr = line.startsWith('data: ') ? line.substring(6) : line;
             if (jsonStr.trim() == '[DONE]') {
               yield AiTextResponse(text: '', done: true);
               continue;
             }
-
+            
             final Map<String, dynamic> data = json.decode(jsonStr);
             yield AiTextResponse.fromJson(data);
           } catch (e) {
