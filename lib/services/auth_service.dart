@@ -387,11 +387,21 @@ class AuthService {
 
           if (backendUserId != null) {
             debugPrint('✅ Successfully synced with backend.');
-            // Trigger system-day tracking non-blocking
-            ApiService.trackSystemDay().catchError((e) {
-              debugPrint('⚠️ System day tracking failed quietly: $e');
-              return <String, dynamic>{};
-            });
+            
+            // Check for user role
+            final List<dynamic> roles = data['roles'] ?? [];
+            final hasUserRole = roles.contains('user');
+            await SecureStorageService.saveHasUserRole(hasUserRole);
+            
+            if (hasUserRole) {
+              // Trigger system-day tracking non-blocking
+              ApiService.trackSystemDay().catchError((e) {
+                debugPrint('⚠️ System day tracking failed quietly: $e');
+                return <String, dynamic>{};
+              });
+            } else {
+              debugPrint('ℹ️ User lacks "user" role. Skipping system-day tracking to avoid 403.');
+            }
             return true;
           }
         }

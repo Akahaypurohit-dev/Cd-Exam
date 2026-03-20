@@ -106,7 +106,10 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       );
       // Pass raw sessionData to fromJson so _extractId can be robust
       final session = QuizSession.fromJson(sessionData);
-      _activeAttemptId = session.id; // Lock in the ID immediately
+      
+      final String? responseAttemptId = sessionData['data'] != null ? sessionData['data']['attemptId']?.toString() : null;
+      _activeAttemptId = responseAttemptId ?? session.id; // Lock in the ID immediately
+      
       debugPrint('🟢 startQuiz → attemptId locked = "$_activeAttemptId"');
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
@@ -138,7 +141,10 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       );
       // Pass raw sessionData to fromJson
       final session = QuizSession.fromJson(sessionData);
-      _activeAttemptId = session.id; // Lock in the ID immediately
+      
+      final String? responseAttemptId = sessionData['data'] != null ? sessionData['data']['attemptId']?.toString() : null;
+      _activeAttemptId = responseAttemptId ?? session.id; // Lock in the ID immediately
+      
       debugPrint('🟢 startCustomQuiz → attemptId locked = "$_activeAttemptId"');
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
@@ -161,7 +167,10 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       );
       // Pass raw sessionData to fromJson
       final session = QuizSession.fromJson(sessionData);
-      _activeAttemptId = session.id; // Lock in the ID immediately
+      
+      final String? responseAttemptId = sessionData['data'] != null ? sessionData['data']['attemptId']?.toString() : null;
+      _activeAttemptId = responseAttemptId ?? session.id; // Lock in the ID immediately
+      
       debugPrint('🟢 startDailyQuiz → attemptId locked = "$_activeAttemptId"');
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
@@ -374,6 +383,11 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
 
       // Submit the attempt using the explicitly locked ID
       final targetId = _activeAttemptId ?? currentSession.id;
+
+      if (targetId.isEmpty) {
+        debugPrint('⚠️ CRITICAL ERROR: attemptId is empty right before submit! _activeAttemptId was $_activeAttemptId, currentSession.id was ${currentSession.id}');
+      }
+
       debugPrint('🟢 completeQuiz → submitting attemptId = "$targetId"');
       
       final submitResponse = await ApiService.submitAttempt(targetId);

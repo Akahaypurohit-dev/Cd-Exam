@@ -261,4 +261,29 @@ class SecureStorageService {
       debugPrint('❌ Error deleting $key: $e');
     }
   }
+
+  // ==========================================================================
+  // Role Storage Methods
+  // ==========================================================================
+
+  static const String _keyHasUserRole = 'has_user_role';
+
+  /// Save boolean has_user_role
+  static Future<void> saveHasUserRole(bool val) async {
+    try {
+      await _storage.write(key: _keyHasUserRole, value: val.toString());
+    } catch (e) {
+      debugPrint('❌ Error saving has_user_role: $e');
+    }
+  }
+
+  /// Get boolean has_user_role
+  static Future<bool> getHasUserRole() async {
+    try {
+      final val = await _storage.read(key: _keyHasUserRole);
+      return val == 'true';
+    } catch (e) {
+      return false;
+    }
+  }
 }

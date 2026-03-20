@@ -673,7 +673,7 @@ class ApiService {
         data: {
           'fromQuestionId': fromQuestionId,
           'toQuestionId': toQuestionId,
-          if (selectedOption != null) 'selectedOption': selectedOption,
+          'selectedOption': selectedOption,
           'markedForReview': markedForReview,
           'timeDeltaSeconds': timeDeltaSeconds,
         },
@@ -702,6 +702,13 @@ class ApiService {
   /// Get the current app's exam by slug (user-accessible)
   static Future<List<Exam>> getExams() async {
     try {
+      // Check for user role first to prevent 403 errors
+      final hasUserRole = await SecureStorageService.getHasUserRole();
+      if (!hasUserRole) {
+        debugPrint('ℹ️ getExams skipped (no user role) to prevent 403 Forbidden.');
+        return [];
+      }
+
       // The admin /exams list is forbidden for regular users.
       // Use /exams/by-slug/{slug} which is accessible without admin role.
       final slug = ApiConfig.examAppSlug;

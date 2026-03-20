@@ -340,7 +340,7 @@ class AttemptPatchBody {
     return {
       'fromQuestionId': fromQuestionId,
       if (toQuestionId != null) 'toQuestionId': toQuestionId,
-      if (selectedOption != null) 'selectedOption': selectedOption,
+      'selectedOption': selectedOption,
       if (markedForReview != null) 'markedForReview': markedForReview,
       if (timeDeltaSeconds != null) 'timeDeltaSeconds': timeDeltaSeconds,
     };

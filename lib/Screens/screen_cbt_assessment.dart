@@ -770,7 +770,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
               ),
               Expanded(
                 child: Text(
-                  option.text,
+                  option.text as String,
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     color:
