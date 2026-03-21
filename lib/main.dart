@@ -83,40 +83,67 @@ class MyApp extends ConsumerWidget {
   }
 
   Widget _buildHomeScreen(WidgetRef ref) {
-    // 1. Check if user has actively tapped "Get Started"
     final hasTappedGetStarted = ref.watch(hasTappedGetStartedProvider);
-    
-    // 2. Check local storage for onboarding status
-    final bool localIsOnboardingComplete = StorageService.isOnboardingComplete();
+    final bool localIsOnboardingComplete =
+        StorageService.isOnboardingComplete();
 
-    // 3. Early return for Welcome Screen
-    if (!hasTappedGetStarted && !localIsOnboardingComplete) {
-      return const WelcomeScreen();
+    // Local cache says onboarding is done (or was synced from server earlier).
+    if (localIsOnboardingComplete) {
+      return _routeToMainApp(ref);
     }
 
-    // 4. If onboarding is NOT complete, immediately show onboarding screen
-    // This provides the "Instant" feel the user requested.
-    if (!localIsOnboardingComplete) {
-      return const Screen2HowWeHelp();
-    }
+    // Not done locally yet: wait for auth + profile (reinstall / login when
+    // server still has onboardingCompleted=true; userInfoProvider syncs prefs).
+    final authState = ref.watch(authStateProvider);
+    return authState.when(
+      data: (user) {
+        if (user == null) {
+          if (!hasTappedGetStarted) return const WelcomeScreen();
+          return const Screen2HowWeHelp();
+        }
 
-    // 5. If onboarding IS complete, we need auth and user info to decide 
-    // between Dashboard or Daily Streak.
+        final userInfoAsync = ref.watch(userInfoProvider);
+        return userInfoAsync.when(
+          data: (profile) {
+            if (profile?.onboardingCompleted == true) {
+              return _routeToMainApp(ref);
+            }
+            if (!hasTappedGetStarted) return const WelcomeScreen();
+            return const Screen2HowWeHelp();
+          },
+          loading: () => const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+          error: (_, __) {
+            if (!hasTappedGetStarted) return const WelcomeScreen();
+            return const Screen2HowWeHelp();
+          },
+        );
+      },
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, __) => const Scaffold(
+        body: Center(child: Text('Error loading auth state')),
+      ),
+    );
+  }
+
+  /// Dashboard vs daily streak — requires Firebase user + profile load.
+  Widget _routeToMainApp(WidgetRef ref) {
     final authState = ref.watch(authStateProvider);
     final bool showDailyFlashcards = StorageService.shouldShowDailyFlashcards();
 
     return authState.when(
       data: (user) {
         if (user == null) {
-          // Fallback if auth is lost but onboarding was complete
           return const WelcomeScreen();
         }
 
         final userInfoAsync = ref.watch(userInfoProvider);
 
         return userInfoAsync.when(
-          data: (userInfo) {
-            // Success: Route based on Daily Flashcards setting
+          data: (_) {
             if (showDailyFlashcards) {
               return const DailyStreakFlashcardsScreen();
             } else {
