@@ -63,24 +63,26 @@ class UserInfoNotifier extends StateNotifier<AsyncValue<UserExamProfile?>> {
     int? dailyQuestionGoal,
     bool? onboardingCompleted,
   }) async {
+    // Capture before loading — AsyncLoading clears `state.value` and would drop
+    // onboardingCompleted and other fields on partial profile updates.
+    final previousProfile = state.valueOrNull;
     state = const AsyncValue.loading();
     try {
-      final currentProfile = state.value;
       // Map display labels to backend keys if provided
       String? mappedTargetScore = targetScoreGoal;
       if (mappedTargetScore == 'High Pass') mappedTargetScore = 'HighPass';
 
       final profile = UserExamProfile(
-        userExamId: currentProfile?.userExamId ?? '',
-        proficiencyLevel: proficiencyLevel ?? currentProfile?.proficiencyLevel,
-        targetScoreGoal: mappedTargetScore ?? currentProfile?.targetScoreGoal,
+        userExamId: previousProfile?.userExamId ?? '',
+        proficiencyLevel: proficiencyLevel ?? previousProfile?.proficiencyLevel,
+        targetScoreGoal: mappedTargetScore ?? previousProfile?.targetScoreGoal,
         preferredStudyTime:
-            preferredStudyTime ?? currentProfile?.preferredStudyTime,
-        focusAreas: focusAreas ?? currentProfile?.focusAreas,
+            preferredStudyTime ?? previousProfile?.preferredStudyTime,
+        focusAreas: focusAreas ?? previousProfile?.focusAreas,
         dailyQuestionGoal:
-            dailyQuestionGoal ?? currentProfile?.dailyQuestionGoal ?? 20,
+            dailyQuestionGoal ?? previousProfile?.dailyQuestionGoal ?? 20,
         onboardingCompleted:
-            onboardingCompleted ?? currentProfile?.onboardingCompleted ?? false,
+            onboardingCompleted ?? previousProfile?.onboardingCompleted ?? false,
       );
 
       final updatedProfile = await ApiService.updateUserProfile(profile);
