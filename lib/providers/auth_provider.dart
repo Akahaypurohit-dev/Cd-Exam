@@ -5,8 +5,9 @@ import '../services/auth_service.dart';
 /// Tracks if the user has actively tapped "Get Started" on the Welcome Screen.
 /// This decouples the background anonymous auth from the visual navigation flow.
 final hasTappedGetStartedProvider = StateProvider<bool>((ref) {
-  // If the user already exists on launch, assume they don't need to see the Welcome Screen.
-  return FirebaseAuth.instance.currentUser != null;
+  // Always default to false. Users must actively tap the button to proceed to Onboarding,
+  // or the backend Profile check will route them to Dashboard automatically if complete.
+  return false;
 });
 
 /// Authentication state provider

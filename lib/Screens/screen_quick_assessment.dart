@@ -10,6 +10,7 @@ import '../widgets/error_illustration.dart';
 import '../widgets/skeleton_loader.dart';
 import '../utils/haptic_helper.dart';
 import 'screen_quiz_review.dart';
+import 'screen18_dashboard.dart';
 
 class ScreenQuickAssessment extends ConsumerStatefulWidget {
   const ScreenQuickAssessment({super.key});
@@ -82,17 +83,20 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
 
     try {
       // Move to next question or complete quiz
-      final bool isLast = currentQuestionIndex == quizSession.questions.length - 1;
-      final String? toQuestionId = isLast ? null : quizSession.questions[currentQuestionIndex + 1].id;
+      final bool isLast =
+          currentQuestionIndex == quizSession.questions.length - 1;
+      final String? toQuestionId =
+          isLast ? null : quizSession.questions[currentQuestionIndex + 1].id;
 
       // Sync progress to backend using navigateToQuestion (PATCH)
-      final response = await ref.read(quizSessionProvider.notifier).navigateToQuestion(
-            fromQuestionId: currentQuestion.id,
-            toQuestionId: toQuestionId,
-            selectedOption: _selectedOptionId,
-            timeDeltaSeconds: _secondsElapsed,
-            markedForReview: false,
-          );
+      final response =
+          await ref.read(quizSessionProvider.notifier).navigateToQuestion(
+                fromQuestionId: currentQuestion.id,
+                toQuestionId: toQuestionId,
+                selectedOption: _selectedOptionId,
+                timeDeltaSeconds: _secondsElapsed,
+                markedForReview: false,
+              );
 
       if (response != null && response['data']?['autoSubmitted'] == true) {
         if (mounted) _completeQuiz();
@@ -138,21 +142,37 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
     // local session so the result screen is ALWAYS shown.
     QuizSession? completedSession;
     try {
-      completedSession = await ref.read(quizSessionProvider.notifier).completeQuiz();
+      completedSession =
+          await ref.read(quizSessionProvider.notifier).completeQuiz();
     } catch (e) {
       debugPrint('⚠️ completeQuiz threw unexpectedly: $e');
     }
 
     // If still null (double-fallback), use the pre-submit session directly
-    completedSession ??= quizSession;
+    if (completedSession == null) {
+      // We could not call submit/result (e.g., attemptId missing). The pre-submit
+      // questions are sanitized and do not contain correct answers, so showing
+      // a local 0% result would be misleading.
+      if (!mounted) return;
+      HapticHelper.mediumImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Quiz failed to submit. Please restart and try again.'),
+        ),
+      );
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => Screen18Dashboard()),
+        (route) => false,
+      );
+      return;
+    }
 
     if (!mounted) return;
 
-    final totalTime = completedSession.endTime != null
-        ? completedSession.endTime!.difference(completedSession.startTime).inSeconds
-        : 0;
+    final totalTime = completedSession.durationSecondsValue;
     final correctCount = completedSession.correctAnswersCount;
-    final incorrectCount = completedSession.questionCount - correctCount;
+    final incorrectCount = completedSession.wrongAnswersCount;
 
     Navigator.pushReplacement(
       context,
@@ -169,24 +189,47 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
 
   List<QuestionResult> _buildQuestionResults(QuizSession session) {
     // Build question results from completed session
+    final serverPerQ = {for (var pq in session.perQuestion) pq.questionId: pq};
+
     return session.questions.map((question) {
-      // Find user's answer for this question
+      // Find user's answer for this question (fallback when result doesn't include it)
       final userAnswer = session.answers.firstWhere(
         (a) => a.questionId == question.id,
         orElse: () => SubmittedAnswer(questionId: question.id),
       );
 
-      final selectedAnswer = userAnswer.selectedOption;
-      final isCorrect = selectedAnswer == question.correctAnswer;
+      final pq = serverPerQ[question.id];
+
+      String? selectedAnswer = pq?.selectedOption ?? userAnswer.selectedOption;
+      String correctOpt = (pq?.correctOption ?? question.correctAnswer);
+
+      // Some backends return the option TEXT instead of the option key (A/B/C/D).
+      // Convert TEXT -> key when needed so comparisons stay correct.
+      if (selectedAnswer != null &&
+          !question.options.any((o) => o.key == selectedAnswer) &&
+          question.options.any((o) => o.text == selectedAnswer)) {
+        selectedAnswer =
+            question.options.firstWhere((o) => o.text == selectedAnswer).key;
+      }
+      if (!question.options.any((o) => o.key == correctOpt) &&
+          question.options.any((o) => o.text == correctOpt)) {
+        correctOpt =
+            question.options.firstWhere((o) => o.text == correctOpt).key;
+      }
+
+      final isCorrect = pq?.isCorrect ??
+          (selectedAnswer != null && selectedAnswer == correctOpt);
+      final explanation =
+          pq?.explanation ?? question.explanation ?? 'No explanation available';
 
       return QuestionResult(
         id: question.id,
         text: question.content,
-        correctOptionId: question.correctAnswer,
+        correctOptionId: correctOpt,
         selectedOptionId: selectedAnswer,
         isCorrect: isCorrect,
         isSaved: false,
-        explanation: question.explanation ?? 'No explanation available',
+        explanation: explanation,
         options: question.options
             .map((opt) => QuestionOption(
                   id: opt.key,
@@ -221,9 +264,11 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: const Text('OK', style: TextStyle(color: Colors.white)),
+                  child:
+                      const Text('OK', style: TextStyle(color: Colors.white)),
                 ),
               ),
             ],
@@ -247,7 +292,8 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
               return _buildNoQuizState();
             }
 
-            final currentQuestion = quizSession.questions[currentQuestionIndex.clamp(0, quizSession.questions.length - 1)];
+            final currentQuestion = quizSession.questions[currentQuestionIndex
+                .clamp(0, quizSession.questions.length - 1)];
             final totalQuestions = quizSession.questions.length;
 
             return Column(
@@ -261,9 +307,8 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         FadeInDown(
-                          duration: const Duration(milliseconds: 500),
-                          child: _buildQuestionText(currentQuestion.content)
-                        ),
+                            duration: const Duration(milliseconds: 500),
+                            child: _buildQuestionText(currentQuestion.content)),
                         const SizedBox(height: 24),
                         _buildOptions(currentQuestion),
                       ],
@@ -285,7 +330,8 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
     return ErrorIllustration(
       type: IllustrationType.empty,
       title: 'No Quiz Session',
-      message: 'We couldn\'t find an active quiz session. Please restart from the home screen.',
+      message:
+          'We couldn\'t find an active quiz session. Please restart from the home screen.',
       onRetry: () => Navigator.pop(context),
     );
   }
@@ -301,14 +347,14 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
 
   Widget _buildHeader(int currentQuestion, int totalQuestions) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkBackground : Colors.white,
         border: Border(
           bottom: BorderSide(
-              color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF), 
+              color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF),
               width: 1),
         ),
       ),
@@ -322,15 +368,19 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                   HapticHelper.lightImpact();
                   Navigator.pop(context);
                 },
-                child: Icon(Icons.arrow_back, 
-                    color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A)),
+                child: Icon(Icons.arrow_back,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : const Color(0xFF0F172A)),
               ),
               Text(
                 'Question $currentQuestion of $totalQuestions',
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : const Color(0xFF0F172A),
                 ),
               ),
               Row(
@@ -352,7 +402,8 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
           const SizedBox(height: 16),
           LinearProgressIndicator(
             value: currentQuestion / totalQuestions,
-            backgroundColor: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF),
+            backgroundColor:
+                isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF),
             valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4F46E5)),
             minHeight: 6,
             borderRadius: BorderRadius.circular(3),
@@ -364,7 +415,7 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
 
   Widget _buildQuestionText(String questionText) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Hero(
       tag: 'daily_quiz_card',
       child: Material(
@@ -392,7 +443,8 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                   color: AppColors.primary.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.help_outline, color: AppColors.primary, size: 20),
+                child: const Icon(Icons.help_outline,
+                    color: AppColors.primary, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -401,7 +453,9 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -415,7 +469,7 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
   Widget _buildOptions(Question question) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     int index = 0;
-    
+
     return Column(
       children: question.options.map((option) {
         final optionId = option.key; // Use the key from the option (A, B, C, D)
@@ -438,7 +492,9 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                         ? (isCorrect
                             ? const Color(0xFFD1FAE5)
                             : const Color(0xFFFEE2E2))
-                        : (isDark ? const Color(0xFF312E81) : const Color(0xFFDDD6FE)))
+                        : (isDark
+                            ? const Color(0xFF312E81)
+                            : const Color(0xFFDDD6FE)))
                     : (isDark ? AppColors.darkCardBackground : Colors.white),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
@@ -447,8 +503,12 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                           ? (isCorrect
                               ? const Color(0xFF10B981)
                               : const Color(0xFFEF4444))
-                          : (isDark ? AppColors.primaryLight : const Color(0xFF4F46E5)))
-                      : (isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF)),
+                          : (isDark
+                              ? AppColors.primaryLight
+                              : const Color(0xFF4F46E5)))
+                      : (isDark
+                          ? AppColors.darkBorder
+                          : const Color(0xFFE0E7FF)),
                   width: 2,
                 ),
                 boxShadow: [
@@ -472,7 +532,9 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                                   ? const Color(0xFF10B981)
                                   : const Color(0xFFEF4444))
                               : const Color(0xFF4F46E5))
-                          : (isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF)),
+                          : (isDark
+                              ? AppColors.darkBorder
+                              : const Color(0xFFE0E7FF)),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -481,8 +543,11 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color:
-                            isSelected ? Colors.white : (isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B)),
+                        color: isSelected
+                            ? Colors.white
+                            : (isDark
+                                ? AppColors.darkTextSecondary
+                                : const Color(0xFF64748B)),
                       ),
                     ),
                   ),
@@ -493,7 +558,9 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : const Color(0xFF0F172A),
                       ),
                     ),
                   ),
@@ -512,14 +579,14 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
 
   Widget _buildFooter() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkBackground : Colors.white,
         border: Border(
           top: BorderSide(
-              color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF), 
+              color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF),
               width: 1),
         ),
       ),
@@ -535,7 +602,8 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                disabledBackgroundColor: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF),
+                disabledBackgroundColor:
+                    isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF),
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -547,7 +615,11 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: _isAnswered ? Colors.white : (isDark ? AppColors.darkTextTertiary : const Color(0xFF94A3B8)),
+                  color: _isAnswered
+                      ? Colors.white
+                      : (isDark
+                          ? AppColors.darkTextTertiary
+                          : const Color(0xFF94A3B8)),
                 ),
               ),
             ),

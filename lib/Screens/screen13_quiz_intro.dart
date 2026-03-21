@@ -28,7 +28,7 @@ class Screen13QuizIntro extends StatelessWidget {
                   const SizedBox(height: 12),
                   // Subtitle
                   Text(
-                    'We\'ll start a 5-question assessment quiz to\nevaluate your knowledge.',
+                    'We\'ll start a Quick assessment quiz to\nevaluate your knowledge.',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: AppColors.textTertiary,

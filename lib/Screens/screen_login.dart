@@ -7,7 +7,10 @@ import 'package:cd_exam/services/auth_service.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../utils/haptic_helper.dart';
+import '../services/api/api_service.dart';
+import '../services/storage_service.dart';
 import 'screen_dashboard_home.dart';
+import 'screen2_how_we_help.dart';
 
 class ScreenLogin extends ConsumerStatefulWidget {
   const ScreenLogin({super.key});
@@ -28,11 +31,33 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
     try {
       final credential = await signInMethod();
       if (credential != null && mounted) {
-        // Navigate to home immediately (backend sync happens in bg)
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const ScreenDashboardHome()),
-        );
+        // Backend sync happens in bg, but let's quickly check profile
+        bool routeToDashboard = false;
+        try {
+          final userExam = await ApiService.getUserExamMe();
+          if (userExam != null && userExam.templateId == '69ab8b4165c494ac914a2c39') {
+            await StorageService.setOnboardingComplete();
+            routeToDashboard = true;
+          }
+        } catch (e) {
+          debugPrint('Profile check error during login: $e');
+        }
+
+        if (mounted) {
+          if (routeToDashboard) {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (context) => const ScreenDashboardHome()),
+              (route) => false,
+            );
+          } else {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (context) => const Screen2HowWeHelp()),
+              (route) => false,
+            );
+          }
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -67,10 +92,32 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
     try {
       final credential = await AuthService.signInAnonymously();
       if (credential != null && mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const ScreenDashboardHome()),
-        );
+        bool routeToDashboard = false;
+        try {
+          final userExam = await ApiService.getUserExamMe();
+          if (userExam != null && userExam.templateId == '69ab8b4165c494ac914a2c39') {
+            await StorageService.setOnboardingComplete();
+            routeToDashboard = true;
+          }
+        } catch (e) {
+          debugPrint('Profile check error during guest login: $e');
+        }
+
+        if (mounted) {
+          if (routeToDashboard) {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (context) => const ScreenDashboardHome()),
+              (route) => false,
+            );
+          } else {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (context) => const Screen2HowWeHelp()),
+              (route) => false,
+            );
+          }
+        }
       }
     } catch (e) {
       if (mounted) {

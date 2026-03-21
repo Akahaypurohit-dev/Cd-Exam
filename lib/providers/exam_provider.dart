@@ -7,7 +7,13 @@ import 'app_init_provider.dart';
 /// All Exams Provider
 /// Loads and caches the list of all available exams
 final examsProvider = FutureProvider<List<Exam>>((ref) async {
-  return await ApiService.getExams();
+  try {
+    final userExam = await ref.watch(userExamMeProvider.future);
+    if (userExam != null && userExam.examDetails != null) {
+      return [userExam.examDetails!];
+    }
+  } catch (e) {}
+  return [];
 });
 
 /// Specific Exam by Slug Provider
@@ -47,4 +53,19 @@ final userExamMeProvider = FutureProvider<UserExam?>((ref) async {
 /// User Subjects Provider
 final userSubjectsProvider = FutureProvider<List<Subject>>((ref) async {
   return await ApiService.getUserSubjects();
+});
+
+/// Assessment Completion Provider
+/// Checks if the user has completed the assessment template
+final assessmentCompletionProvider = FutureProvider<bool>((ref) async {
+  final userExam = await ref.watch(userExamMeProvider.future);
+  if (userExam == null || userExam.examDetails == null) {
+    return false;
+  }
+  
+  // Use the Template ID '69ab8b4165c494ac914a2c39' as the Single Source of Truth
+  return await ApiService.checkIfAssessmentCompleted(
+    examId: userExam.examDetails!.id,
+    templateId: '69ab8b4165c494ac914a2c39',
+  );
 });

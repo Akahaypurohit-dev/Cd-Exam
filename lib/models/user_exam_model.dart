@@ -1,3 +1,5 @@
+import 'exam_model.dart';
+
 class UserExam {
   final String id;
   final String userId;
@@ -5,6 +7,8 @@ class UserExam {
   final bool isActive;
   final DateTime enrolledAt;
   final UserIdentity identity;
+  final Exam? examDetails;
+  final String? templateId;
 
   UserExam({
     required this.id,
@@ -13,6 +17,8 @@ class UserExam {
     required this.isActive,
     required this.enrolledAt,
     required this.identity,
+    this.examDetails,
+    this.templateId,
   });
 
   factory UserExam.fromJson(Map<String, dynamic> json) {
@@ -26,6 +32,10 @@ class UserExam {
           : DateTime.now(),
       identity: UserIdentity.fromJson(
           json['identity'] as Map<String, dynamic>? ?? {}),
+      examDetails: json['exam'] != null
+          ? Exam.fromJson(json['exam'] as Map<String, dynamic>)
+          : null,
+      templateId: json['templateId'] != null ? _toString(json['templateId']) : null,
     );
   }
 
@@ -50,6 +60,8 @@ class UserExam {
       'isActive': isActive,
       'enrolledAt': enrolledAt.toIso8601String(),
       'identity': identity.toJson(),
+      if (examDetails != null) 'exam': examDetails!.toJson(),
+      if (templateId != null) 'templateId': templateId,
     };
   }
 }

@@ -602,7 +602,6 @@ class ApiService {
     return QuizSession.fromJson(result['data'] ?? result);
   }
 
-  /// Get attempt history
   static Future<List<dynamic>> getQuizHistory({
     required String examId,
     required int page,
@@ -634,6 +633,31 @@ class ApiService {
     } catch (e) {
       debugPrint('❌ Get quiz history error: $e');
       rethrow;
+    }
+  }
+
+  /// Check if a specific assessment template has been completed by the user
+  static Future<bool> checkIfAssessmentCompleted({
+    required String examId,
+    required String templateId,
+  }) async {
+    try {
+      final history = await getQuizHistory(
+        examId: examId,
+        page: 1,
+        limit: 50, // Check first 50 attempts
+        completedOnly: true,
+      );
+      
+      for (var attempt in history) {
+        if (attempt is Map<String, dynamic> && attempt['templateId'] == templateId) {
+          return true;
+        }
+      }
+      return false;
+    } catch (e) {
+      debugPrint('❌ Check assessment completed error: $e');
+      return false;
     }
   }
 
@@ -698,38 +722,6 @@ class ApiService {
   // ==========================================================================
   // Exam API Methods
   // ==========================================================================
-
-  /// Get the current app's exam by slug (user-accessible)
-  static Future<List<Exam>> getExams() async {
-    try {
-      // Check for user role first to prevent 403 errors
-      final hasUserRole = await SecureStorageService.getHasUserRole();
-      if (!hasUserRole) {
-        debugPrint('ℹ️ getExams skipped (no user role) to prevent 403 Forbidden.');
-        return [];
-      }
-
-      // The admin /exams list is forbidden for regular users.
-      // Use /exams/by-slug/{slug} which is accessible without admin role.
-      final slug = ApiConfig.examAppSlug;
-      final response = await _client.get(ApiEndpoints.adminExamBySlug(slug));
-
-      if (response.statusCode == 200 && response.data != null) {
-        final raw = response.data['data'] ?? response.data;
-        if (raw is Map<String, dynamic>) {
-          // Single exam returned as object
-          return [Exam.fromJson(raw)];
-        } else if (raw is List) {
-          return raw.map((e) => Exam.fromJson(e as Map<String, dynamic>)).toList();
-        }
-      }
-
-      return [];
-    } catch (e) {
-      debugPrint('❌ Get exams error: ${e}');
-      return []; // Don't crash the app if exam fetch fails
-    }
-  }
 
   // ==========================================================================
   // AI API Methods

@@ -71,6 +71,7 @@ class QuizSession {
   final String examId;
   final String? category;
   final String? difficulty;
+  final String? templateId;
   final int questionCount;
   final List<Question> questions;
   final List<SubmittedAnswer> answers;
@@ -97,6 +98,7 @@ class QuizSession {
     required this.examId,
     this.category,
     this.difficulty,
+    this.templateId,
     required this.questionCount,
     required this.questions,
     required this.answers,
@@ -116,8 +118,10 @@ class QuizSession {
   });
 
   factory QuizSession.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] is Map ? json['data'] as Map<String, dynamic> : json;
-    final result = json['result'] is Map ? json['result'] as Map<String, dynamic> : null;
+    final data =
+        json['data'] is Map ? json['data'] as Map<String, dynamic> : json;
+    final result =
+        json['result'] is Map ? json['result'] as Map<String, dynamic> : null;
 
     return QuizSession(
       id: _extractId(json),
@@ -125,6 +129,7 @@ class QuizSession {
       examId: (data['examId'] ?? json['examId']) as String? ?? '',
       category: (data['category'] ?? json['category']) as String?,
       difficulty: (data['difficulty'] ?? json['difficulty']) as String?,
+      templateId: (data['templateId'] ?? json['templateId']) as String?,
       questionCount: (result?['totalQuestions'] as num?)?.toInt() ??
           (data['totalQuestions'] as num?)?.toInt() ??
           (json['totalQuestions'] as num?)?.toInt() ??
@@ -142,34 +147,84 @@ class QuizSession {
               .toList()
               .cast<SubmittedAnswer>() ??
           [],
-      startTime: (data['startedAt'] ?? data['startTime'] ?? json['startedAt'] ?? json['startTime'] ?? json['startedAtServer']) != null
-          ? DateTime.tryParse((data['startedAt'] ?? data['startTime'] ?? json['startedAt'] ?? json['startTime'] ?? json['startedAtServer']) as String) ?? DateTime.now()
+      startTime: (data['startedAt'] ??
+                  data['startTime'] ??
+                  json['startedAt'] ??
+                  json['startTime'] ??
+                  json['startedAtServer']) !=
+              null
+          ? DateTime.tryParse((data['startedAt'] ??
+                  data['startTime'] ??
+                  json['startedAt'] ??
+                  json['startTime'] ??
+                  json['startedAtServer']) as String) ??
+              DateTime.now()
           : DateTime.now(),
-      endTime: (result?['submittedAt'] ?? data['submittedAt'] ?? json['submittedAt'] ?? json['endTime'] ?? json['evaluatedAtServer']) != null
-          ? DateTime.tryParse((result?['submittedAt'] ?? data['submittedAt'] ?? json['submittedAt'] ?? json['endTime'] ?? json['evaluatedAtServer']) as String)
+      endTime: (result?['submittedAt'] ??
+                  data['submittedAt'] ??
+                  json['submittedAt'] ??
+                  json['endTime'] ??
+                  json['evaluatedAtServer']) !=
+              null
+          ? DateTime.tryParse((result?['submittedAt'] ??
+              data['submittedAt'] ??
+              json['submittedAt'] ??
+              json['endTime'] ??
+              json['evaluatedAtServer']) as String)
           : null,
-      expiresAt: (data['expiresAt'] ?? json['expiresAt'] ?? json['expiresAtServer']) != null
-          ? DateTime.tryParse((data['expiresAt'] ?? json['expiresAt'] ?? json['expiresAtServer']) as String)
-          : null,
-      durationSeconds: (data['durationSeconds'] ?? json['durationSeconds'] as num?)?.toInt(),
-      score: (result?['percentage'] ?? data['percentage'] ?? json['percentage'] ?? json['score']) != null
-          ? (result?['percentage'] ?? data['percentage'] ?? json['percentage'] ?? json['score'] as num).toDouble()
+      expiresAt:
+          (data['expiresAt'] ?? json['expiresAt'] ?? json['expiresAtServer']) !=
+                  null
+              ? DateTime.tryParse((data['expiresAt'] ??
+                  json['expiresAt'] ??
+                  json['expiresAtServer']) as String)
+              : null,
+      durationSeconds:
+          (data['durationSeconds'] ?? json['durationSeconds'] as num?)?.toInt(),
+      score: (result?['percentage'] ??
+                  data['percentage'] ??
+                  json['percentage'] ??
+                  json['score']) !=
+              null
+          ? (result?['percentage'] ??
+                  data['percentage'] ??
+                  json['percentage'] ??
+                  json['score'] as num)
+              .toDouble()
           : null,
       // Server result fields
-      correct: (result?['correct'] ?? data['correct'] ?? json['correct'] as num?)?.toInt(),
-      wrong: (result?['wrong'] ?? data['wrong'] ?? json['wrong'] as num?)?.toInt(),
-      skipped: (result?['skipped'] ?? data['skipped'] ?? json['skipped'] as num?)?.toInt(),
-      percentage: (result?['percentage'] ?? data['percentage'] ?? json['percentage'] as num?)?.toDouble(),
-      timeTakenSeconds: (result?['timeTakenSeconds'] ?? data['timeTakenSeconds'] ?? json['timeTakenSeconds'] as num?)?.toInt(),
-      submittedAt: (result?['submittedAt'] ?? data['submittedAt'] ?? json['submittedAt'] ?? json['evaluatedAtServer']) != null
-          ? DateTime.tryParse((result?['submittedAt'] ?? data['submittedAt'] ?? json['submittedAt'] ?? json['evaluatedAtServer']) as String)
+      correct:
+          (result?['correct'] ?? data['correct'] ?? json['correct'] as num?)
+              ?.toInt(),
+      wrong:
+          (result?['wrong'] ?? data['wrong'] ?? json['wrong'] as num?)?.toInt(),
+      skipped:
+          (result?['skipped'] ?? data['skipped'] ?? json['skipped'] as num?)
+              ?.toInt(),
+      percentage: (result?['percentage'] ??
+              data['percentage'] ??
+              json['percentage'] as num?)
+          ?.toDouble(),
+      timeTakenSeconds: (result?['timeTakenSeconds'] ??
+              data['timeTakenSeconds'] ??
+              json['timeTakenSeconds'] as num?)
+          ?.toInt(),
+      submittedAt: (result?['submittedAt'] ??
+                  data['submittedAt'] ??
+                  json['submittedAt'] ??
+                  json['evaluatedAtServer']) !=
+              null
+          ? DateTime.tryParse((result?['submittedAt'] ??
+              data['submittedAt'] ??
+              json['submittedAt'] ??
+              json['evaluatedAtServer']) as String)
           : null,
-      perQuestion: (result?['perQuestion'] ?? 
-                    data['perQuestion'] ?? 
-                    json['perQuestion'] ?? 
-                    result?['breakdown'] ?? 
-                    data['breakdown'] ?? 
-                    json['breakdown'] as List?)
+      perQuestion: (result?['perQuestion'] ??
+                  data['perQuestion'] ??
+                  json['perQuestion'] ??
+                  result?['breakdown'] ??
+                  data['breakdown'] ??
+                  json['breakdown'] as List?)
               ?.map(
                   (e) => PerQuestionResult.fromJson(e as Map<String, dynamic>))
               .toList()
@@ -186,6 +241,7 @@ class QuizSession {
       'examId': examId,
       if (category != null) 'category': category,
       if (difficulty != null) 'difficulty': difficulty,
+      if (templateId != null) 'templateId': templateId,
       'questionCount': questionCount,
       'questions': questions.map((e) => e.toJson()).toList(),
       'answers': answers.map((e) => e.toJson()).toList(),
@@ -278,6 +334,7 @@ class QuizSession {
     String? examId,
     String? category,
     String? difficulty,
+    String? templateId,
     int? questionCount,
     List<Question>? questions,
     List<SubmittedAnswer>? answers,
@@ -299,6 +356,7 @@ class QuizSession {
       examId: examId ?? this.examId,
       category: category ?? this.category,
       difficulty: difficulty ?? this.difficulty,
+      templateId: templateId ?? this.templateId,
       questionCount: questionCount ?? this.questionCount,
       questions: questions ?? this.questions,
       answers: answers ?? this.answers,
@@ -319,33 +377,102 @@ class QuizSession {
   }
 
   static String _extractId(Map<String, dynamic> json) {
-    // ── Priority 1: data.attemptId ────────────────────────────────────────────
-    // The /attempts POST response shape is: { success, data: { attemptId, ... } }
-    // Check this first so the ID is never missed.
-    if (json['data'] is Map) {
-      final d = json['data'] as Map<String, dynamic>;
-      final aid = d['attemptId'] ?? d['_id'] ?? d['id'] ?? d['quizId'];
-      if (aid != null && aid.toString().isNotEmpty) return aid.toString();
+    // Convert common ObjectId representations into a string.
+    String? toIdString(dynamic v) {
+      if (v == null) return null;
+      if (v is String) {
+        final s = v.trim();
+        return s.isEmpty ? null : s;
+      }
+      if (v is Map) {
+        // Mongo Extended JSON can be: { "$oid": "..." }
+        final oid = v['\$oid'] ?? v['oid'];
+        if (oid != null) return oid.toString();
+      }
+      final s = v.toString().trim();
+      return s.isEmpty ? null : s;
     }
 
-    // ── Priority 2: Top-level fields ─────────────────────────────────────────
-    final topId = json['_id'] ?? json['id'] ?? json['attemptId'] ?? json['quizId'];
-    if (topId != null && topId.toString().isNotEmpty) return topId.toString();
+    bool looksLikeObjectId(String s) {
+      // Mongo ObjectId is 24 hex chars. We accept slightly more leniently.
+      final cleaned = s.replaceAll(RegExp(r'[^0-9a-fA-F]'), '');
+      return cleaned.length >= 20 && cleaned.length <= 32;
+    }
 
-    // ── Priority 3: Other inner wrapper keys ─────────────────────────────────
-    for (final key in ['result', 'item', 'attempt']) {
-      if (json[key] is Map) {
-        final inner = json[key] as Map<String, dynamic>;
-        final innerId = inner['_id'] ?? inner['id'] ?? inner['attemptId'] ?? inner['quizId'];
-        if (innerId != null && innerId.toString().isNotEmpty) return innerId.toString();
+    String? tryCandidate(dynamic v) {
+      final str = toIdString(v);
+      if (str == null) return null;
+      return looksLikeObjectId(str) ? str : null;
+    }
+
+    // ---- 1) Fast paths (most common) ---------------------------------------
+    // Local cached sessions: { _id: "<attemptId>", ... }
+    final localTopId = tryCandidate(
+        json['_id'] ?? json['id'] ?? json['attemptId'] ?? json['quizId']);
+    if (localTopId != null) return localTopId;
+
+    final data = json['data'];
+    if (data is Map) {
+      // Submit/start responses may contain data.attemptId directly.
+      final directAttemptId = tryCandidate(
+        data['attemptId'] ?? data['_id'] ?? data['id'] ?? data['quizId'],
+      );
+      if (directAttemptId != null) return directAttemptId;
+
+      // GET /attempts/{id} shape includes: data.attempt.id (and data.attempt._id)
+      final attempt = data['attempt'];
+      if (attempt is Map) {
+        final attemptIdFromAttempt = tryCandidate(
+          attempt['id'] ?? attempt['_id'] ?? attempt['attemptId'],
+        );
+        if (attemptIdFromAttempt != null) return attemptIdFromAttempt;
       }
     }
 
-    // ── Priority 4: data is a raw ID string ──────────────────────────────────
-    if (json['data'] is String && json['data'].toString().length >= 20) {
-      return json['data'].toString();
+    // ---- 2) Context-aware recursive search -------------------------------
+    // We must NOT pick question ids, so we only accept key 'id' / '_id' when
+    // we're inside a map whose key name is 'attempt'.
+    String? idCandidate;
+    bool search(dynamic node, {bool inAttempt = false}) {
+      if (idCandidate != null) return true;
+      if (node is Map) {
+        for (final entry in node.entries) {
+          final key = entry.key.toString();
+          final value = entry.value;
+
+          if (key == 'attemptId' || key == 'quizId') {
+            final c = tryCandidate(value);
+            if (c != null) {
+              idCandidate = c;
+              return true;
+            }
+          }
+
+          final nextInAttempt = inAttempt || key == 'attempt';
+
+          if ((key == 'id' || key == '_id') && nextInAttempt) {
+            final c = tryCandidate(value);
+            if (c != null) {
+              idCandidate = c;
+              return true;
+            }
+          }
+
+          if (value is Map || value is List) {
+            if (search(value, inAttempt: nextInAttempt)) return true;
+          }
+        }
+      } else if (node is List) {
+        for (final item in node) {
+          if (item is Map || item is List) {
+            if (search(item, inAttempt: inAttempt)) return true;
+          }
+        }
+      }
+      return false;
     }
 
-    return '';
+    search(json);
+    return idCandidate ?? '';
   }
 }

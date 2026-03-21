@@ -17,6 +17,9 @@ import 'screen13_quiz_intro.dart';
 import 'screen14_generating_plan.dart';
 import 'screen_daily_goal.dart';
 import 'screen_cbt_assessment.dart';
+import 'screen_dashboard_home.dart';
+import '../services/storage_service.dart';
+import '../providers/exam_provider.dart';
 
 class Screen6AssessmentWelcome extends ConsumerStatefulWidget {
   const Screen6AssessmentWelcome({super.key});
@@ -165,17 +168,30 @@ class _Screen6AssessmentWelcomeState
       final examId = ref.read(currentExamIdProvider);
       if (examId != null) {
         try {
+          // Check if already taken using the assessment completion API which is the source of truth
+          final isCompleted = await ref.read(assessmentCompletionProvider.future);
+          if (isCompleted) {
+             await StorageService.setOnboardingComplete();
+             if (mounted) {
+               Navigator.pushReplacement(
+                 context,
+                 MaterialPageRoute(builder: (context) => const ScreenDashboardHome()),
+               );
+             }
+             return;
+          }
+
           // Initialize quiz session directly via provider
           await ref
               .read(quizSessionProvider.notifier)
-              .startQuiz(examId: examId);
+              .startQuiz(examId: examId, templateId: '69ab8b4165c494ac914a2c39');
         } catch (e) {
           debugPrint('❌ Start quiz failed: $e');
         }
       }
 
       if (mounted) {
-        Navigator.push(
+        Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const ScreenCbtAssessment()),
         );

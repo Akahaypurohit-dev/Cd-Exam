@@ -44,10 +44,12 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
   @override
   Widget build(BuildContext context) {
     final allHistoryAsync = ref.watch(
-      quizHistoryProvider((page: _currentPage, limit: _pageSize, completedOnly: false)),
+      quizHistoryProvider(
+          (page: _currentPage, limit: _pageSize, completedOnly: false)),
     );
     final completedHistoryAsync = ref.watch(
-      quizHistoryProvider((page: _currentPage, limit: _pageSize, completedOnly: true)),
+      quizHistoryProvider(
+          (page: _currentPage, limit: _pageSize, completedOnly: true)),
     );
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -68,12 +70,14 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
               },
             ),
             _buildTitle(context),
-            
+
             // TabBar
             Container(
               margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkCardBackground : const Color(0xFFF1F5F9),
+                color: isDark
+                    ? AppColors.darkCardBackground
+                    : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: TabBar(
@@ -85,8 +89,11 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 labelColor: Colors.white,
-                unselectedLabelColor: isDark ? AppColors.darkTextTertiary : AppColors.textTertiary,
-                labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14.sp),
+                unselectedLabelColor: isDark
+                    ? AppColors.darkTextTertiary
+                    : AppColors.textTertiary,
+                labelStyle: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w600, fontSize: 14.sp),
                 tabs: const [
                   Tab(text: 'All Attempts'),
                   Tab(text: 'Completed'),
@@ -100,20 +107,24 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                 children: [
                   // All Attempts Tab
                   allHistoryAsync.when(
-                    data: (history) => history.isEmpty 
-                        ? _buildEmptyState("No attempts yet", "Start your first quiz to see it here.")
+                    data: (history) => history.isEmpty
+                        ? _buildEmptyState("No attempts yet",
+                            "Start your first quiz to see it here.")
                         : _buildQuizList(history),
                     loading: () => const ListSkeleton(),
-                    error: (error, stack) => _buildErrorState(context, error.toString()),
+                    error: (error, stack) =>
+                        _buildErrorState(context, error.toString()),
                   ),
-                  
+
                   // Completed Tab
                   completedHistoryAsync.when(
-                    data: (history) => history.isEmpty 
-                        ? _buildEmptyState("No completed quizzes", "Finish a quiz to see your results here.")
+                    data: (history) => history.isEmpty
+                        ? _buildEmptyState("No completed quizzes",
+                            "Finish a quiz to see your results here.")
                         : _buildQuizList(history),
                     loading: () => const ListSkeleton(),
-                    error: (error, stack) => _buildErrorState(context, error.toString()),
+                    error: (error, stack) =>
+                        _buildErrorState(context, error.toString()),
                   ),
                 ],
               ),
@@ -134,8 +145,8 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
           style: GoogleFonts.poppins(
             fontSize: 24.sp,
             fontWeight: FontWeight.bold,
-            color: Theme.of(context).brightness == Brightness.dark 
-                ? AppColors.darkTextPrimary 
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.darkTextPrimary
                 : AppColors.textPrimary,
           ),
         ),
@@ -178,20 +189,29 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
 
   Widget _buildQuizCard(BuildContext context, dynamic quizItem) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final Map<String, dynamic> quiz = quizItem is Map ? quizItem as Map<String, dynamic> : (quizItem as dynamic).toJson();
-    
+    final Map<String, dynamic> quiz = quizItem is Map
+        ? quizItem as Map<String, dynamic>
+        : (quizItem as dynamic).toJson();
+
     final status = quiz['status']?.toString().toLowerCase() ?? 'completed';
     final isCompleted = status == 'completed' || status == 'submitted';
-    
+
     // Map backend fields correctly
-    final totalQuestions = (quiz['totalQuestions'] as num?)?.toInt() ?? 
-                          (quiz['questionCount'] as num?)?.toInt() ?? 0;
-    final correctAnswers = (quiz['correct'] as num?)?.toInt() ?? 
-                          (quiz['correctAnswersCount'] as num?)?.toInt() ?? 0;
-    final score = (quiz['percentage'] as num?)?.toDouble() ?? 
-                  (quiz['score'] as num?)?.toDouble() ?? 0.0;
-    
-    final dateStr = quiz['submittedAt'] ?? quiz['endTime'] ?? quiz['startedAt'] ?? quiz['startTime'] ?? DateTime.now().toIso8601String();
+    final totalQuestions = (quiz['totalQuestions'] as num?)?.toInt() ??
+        (quiz['questionCount'] as num?)?.toInt() ??
+        0;
+    final correctAnswers = (quiz['correct'] as num?)?.toInt() ??
+        (quiz['correctAnswersCount'] as num?)?.toInt() ??
+        0;
+    final score = (quiz['percentage'] as num?)?.toDouble() ??
+        (quiz['score'] as num?)?.toDouble() ??
+        0.0;
+
+    final dateStr = quiz['submittedAt'] ??
+        quiz['endTime'] ??
+        quiz['startedAt'] ??
+        quiz['startTime'] ??
+        DateTime.now().toIso8601String();
     final dateDisplay = DateTime.tryParse(dateStr) ?? DateTime.now();
     final formattedDate = DateFormat('MMM dd, HH:mm').format(dateDisplay);
     final category = quiz['category'] ?? 'Practice Session';
@@ -208,15 +228,18 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
     }
 
     return InkWell(
-      onTap: _isFetchingDetails ? null : () {
-        if (isCompleted) {
-           _navigateToReview(quiz['attemptId'] ?? quiz['_id'] ?? '');
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('This session is still in progress.')),
-          );
-        }
-      },
+      onTap: _isFetchingDetails
+          ? null
+          : () {
+              if (isCompleted) {
+                _navigateToReview(quiz['attemptId'] ?? quiz['_id'] ?? '');
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content: Text('This session is still in progress.')),
+                );
+              }
+            },
       borderRadius: BorderRadius.circular(16.r),
       child: Container(
         margin: EdgeInsets.only(bottom: 16.h),
@@ -224,7 +247,8 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkCardBackground : Colors.white,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF)),
+          border: Border.all(
+              color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -240,7 +264,8 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: scoreColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(20),
@@ -248,7 +273,9 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                   child: Row(
                     children: [
                       Icon(
-                        !isCompleted ? Icons.pending_actions : (score >= 70 ? Icons.check_circle : Icons.cancel),
+                        !isCompleted
+                            ? Icons.pending_actions
+                            : (score >= 70 ? Icons.check_circle : Icons.cancel),
                         size: 16,
                         color: scoreColor,
                       ),
@@ -268,7 +295,9 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                   formattedDate,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: isDark ? AppColors.darkTextTertiary : const Color(0xFF94A3B8),
+                    color: isDark
+                        ? AppColors.darkTextTertiary
+                        : const Color(0xFF94A3B8),
                   ),
                 ),
               ],
@@ -279,7 +308,9 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
               style: GoogleFonts.poppins(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : const Color(0xFF0F172A),
               ),
             ),
             const SizedBox(height: 8),
@@ -288,14 +319,20 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                 Icon(
                   Icons.quiz,
                   size: 16,
-                  color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : const Color(0xFF64748B),
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  isCompleted ? '$correctAnswers/$totalQuestions correct' : '$totalQuestions Questions',
+                  isCompleted
+                      ? '$correctAnswers/$totalQuestions correct'
+                      : '$totalQuestions Questions',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : const Color(0xFF64748B),
                   ),
                 ),
               ],
@@ -308,7 +345,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
 
   Future<void> _navigateToReview(String attemptId) async {
     if (attemptId.isEmpty) return;
-    
+
     setState(() => _isFetchingDetails = true);
     HapticHelper.lightImpact();
 
@@ -321,57 +358,100 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
     );
 
     try {
-      // For completed quizzes, the result endpoint is more authoritative for evaluation data.
-      // We try getAttemptResult first, falling back to getAttemptById if that fails.
-      Map<String, dynamic> sessionData;
-      try {
-        sessionData = await ApiService.getAttemptResult(attemptId);
-      } catch (e) {
-        debugPrint('ℹ️ getAttemptResult failed, falling back to getAttemptById: $e');
-        sessionData = await ApiService.getAttemptById(attemptId);
-      }
+      // `GET /attempts/{id}/result` is authoritative for correct/selected answers,
+      // but it does NOT include question text/options. So we must fetch both:
+      // 1) attempt state -> questions/options
+      // 2) result -> perQuestion correctness + explanation
+      final attemptStateData = await ApiService.getAttemptById(attemptId);
+      final resultData = await ApiService.getAttemptResult(attemptId);
 
-      final session = QuizSession.fromJson(sessionData['data'] ?? sessionData);
-      
+      final stateSession =
+          QuizSession.fromJson(attemptStateData['data'] ?? attemptStateData);
+      final resultSession =
+          QuizSession.fromJson(resultData['data'] ?? resultData);
+
       if (!mounted) return;
       Navigator.pop(context);
 
+      final questionsSource = stateSession.questions.isNotEmpty
+          ? stateSession.questions
+          : resultSession.questions;
+
+      final Map<String, dynamic> perQuestionById = {
+        for (final pq in resultSession.perQuestion) pq.questionId: pq
+      };
+
       final List<review.QuestionResult> reviewQuestions = [];
-      
-      for (int i = 0; i < session.questions.length; i++) {
-        final q = session.questions[i];
-        final answer = session.answers.firstWhere(
+
+      for (final q in questionsSource) {
+        final pq = perQuestionById[q.id] as dynamic?;
+
+        String? serverSelectedOpt = pq?.selectedOption as String?;
+        String serverCorrectOpt =
+            (pq?.correctOption as String?) ?? q.correctAnswer;
+        final serverIsCorrect = pq?.isCorrect as bool?;
+        final serverExplanation = pq?.explanation as String?;
+
+        // Fallback to attempt state's saved answer if result doesn't have it.
+        final fallbackAnswer = stateSession.answers.firstWhere(
           (a) => a.questionId == q.id,
           orElse: () => SubmittedAnswer(questionId: q.id),
         );
-        
+
+        String? selectedOptionId =
+            serverSelectedOpt ?? fallbackAnswer.selectedOption;
+        String correctOptionId = serverCorrectOpt;
+
+        // Backend may return option TEXT instead of A/B/C/D keys.
+        // Convert TEXT -> key when needed.
+        if (selectedOptionId != null &&
+            !q.options.any((o) => o.key == selectedOptionId) &&
+            q.options.any((o) => o.text == selectedOptionId)) {
+          selectedOptionId =
+              q.options.firstWhere((o) => o.text == selectedOptionId).key;
+        }
+        if (!q.options.any((o) => o.key == correctOptionId) &&
+            q.options.any((o) => o.text == correctOptionId)) {
+          correctOptionId =
+              q.options.firstWhere((o) => o.text == correctOptionId).key;
+        }
+
+        final isCorrect = serverIsCorrect ??
+            (selectedOptionId != null && selectedOptionId == correctOptionId);
+
         reviewQuestions.add(review.QuestionResult(
           id: q.id,
           text: q.content,
-          correctOptionId: q.correctAnswer,
-          selectedOptionId: answer.selectedOption,
-          isCorrect: answer.selectedOption == q.correctAnswer,
-          isSaved: false, 
-          explanation: q.explanation ?? '',
+          correctOptionId: correctOptionId,
+          selectedOptionId: selectedOptionId,
+          isCorrect: isCorrect,
+          isSaved: false,
+          explanation: serverExplanation ?? q.explanation ?? '',
           category: q.metadata.category,
-          options: q.options.map((o) => review.QuestionOption(
-            id: o.key,
-            text: o.text,
-          )).toList(),
+          options: q.options
+              .map((o) => review.QuestionOption(id: o.key, text: o.text))
+              .toList(),
         ));
       }
 
-      final totalTime = session.endTime != null 
-          ? session.endTime!.difference(session.startTime).inSeconds 
-          : 0;
+      final totalTime = resultSession.durationSecondsValue > 0
+          ? resultSession.durationSecondsValue
+          : (stateSession.endTime != null
+              ? stateSession.endTime!
+                  .difference(stateSession.startTime)
+                  .inSeconds
+              : 0);
+
+      final correctAnswers = resultSession.correctAnswersCount;
+      final incorrectAnswers = resultSession.wrongAnswersCount;
 
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => review.ScreenQuizReview(
             totalTime: totalTime,
-            correctAnswers: session.correctAnswersCount,
-            incorrectAnswers: session.questions.length - session.correctAnswersCount,
+            correctAnswers: correctAnswers,
+            incorrectAnswers: incorrectAnswers,
             questions: reviewQuestions,
           ),
         ),
@@ -390,5 +470,3 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
     }
   }
 }
-
-

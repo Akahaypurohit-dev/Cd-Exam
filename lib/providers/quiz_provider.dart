@@ -43,6 +43,8 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
 
   Future<void> _saveLocalSession(QuizSession session) async {
     try {
+      // Never persist an empty attempt id; it breaks submit/result flows.
+      if (session.id.isEmpty) return;
       final jsonStr = jsonEncode(session.toJson());
       await StorageService.saveActiveQuizSession(jsonStr);
     } catch (e) {
@@ -57,15 +59,23 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         final decoded = jsonDecode(cached);
         final localSession = QuizSession.fromJson(decoded);
 
+        // If the cached session has no attempt id, clear it and force fresh start.
+        if (localSession.id.isEmpty) {
+          await StorageService.clearActiveQuizSession();
+          return false;
+        }
+
         // Try to fetch the latest state from the backend
         try {
           final backendData = await ApiService.getAttemptById(localSession.id);
           final session = QuizSession.fromJson(backendData);
-          _activeAttemptId = session.id; // Correctly lock in the ID
+          _activeAttemptId =
+              session.id.isNotEmpty ? session.id : localSession.id;
           state = AsyncValue.data(session);
         } catch (e) {
           // Fallback to local if backend fails
-          _activeAttemptId = localSession.id;
+          _activeAttemptId =
+              localSession.id.isNotEmpty ? localSession.id : null;
           state = AsyncValue.data(localSession);
         }
 
@@ -100,16 +110,24 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
           templateId: templateId,
           mode: templateId == null ? 'PRACTICE' : null,
           totalQuestions: templateId == null ? (questionCount ?? 10) : null,
-          subjects: (templateId == null && category != null) ? [category] : null,
+          subjects:
+              (templateId == null && category != null) ? [category] : null,
           difficulty: templateId == null ? difficulty : null,
         ).toJson(),
       );
       // Pass raw sessionData to fromJson so _extractId can be robust
       final session = QuizSession.fromJson(sessionData);
-      
-      final String? responseAttemptId = sessionData['data'] != null ? sessionData['data']['attemptId']?.toString() : null;
-      _activeAttemptId = responseAttemptId ?? session.id; // Lock in the ID immediately
-      
+
+      final String? responseAttemptId = sessionData['data'] != null
+          ? sessionData['data']['attemptId']?.toString()
+          : null;
+      _activeAttemptId =
+          (responseAttemptId != null && responseAttemptId.isNotEmpty)
+              ? responseAttemptId
+              : (session.id.isNotEmpty
+                  ? session.id
+                  : null); // Lock in the ID immediately
+
       debugPrint('🟢 startQuiz → attemptId locked = "$_activeAttemptId"');
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
@@ -133,7 +151,8 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         AttemptStartBody(
           templateId: templateId,
           mode: templateId == null ? 'PRACTICE' : null,
-          subjects: (templateId == null && category != null) ? [category] : null,
+          subjects:
+              (templateId == null && category != null) ? [category] : null,
           difficulty: templateId == null ? difficulty : null,
           totalQuestions: templateId == null ? questionCount : null,
           duration: templateId == null ? timeLimit : null,
@@ -141,10 +160,17 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       );
       // Pass raw sessionData to fromJson
       final session = QuizSession.fromJson(sessionData);
-      
-      final String? responseAttemptId = sessionData['data'] != null ? sessionData['data']['attemptId']?.toString() : null;
-      _activeAttemptId = responseAttemptId ?? session.id; // Lock in the ID immediately
-      
+
+      final String? responseAttemptId = sessionData['data'] != null
+          ? sessionData['data']['attemptId']?.toString()
+          : null;
+      _activeAttemptId =
+          (responseAttemptId != null && responseAttemptId.isNotEmpty)
+              ? responseAttemptId
+              : (session.id.isNotEmpty
+                  ? session.id
+                  : null); // Lock in the ID immediately
+
       debugPrint('🟢 startCustomQuiz → attemptId locked = "$_activeAttemptId"');
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
@@ -167,10 +193,17 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       );
       // Pass raw sessionData to fromJson
       final session = QuizSession.fromJson(sessionData);
-      
-      final String? responseAttemptId = sessionData['data'] != null ? sessionData['data']['attemptId']?.toString() : null;
-      _activeAttemptId = responseAttemptId ?? session.id; // Lock in the ID immediately
-      
+
+      final String? responseAttemptId = sessionData['data'] != null
+          ? sessionData['data']['attemptId']?.toString()
+          : null;
+      _activeAttemptId =
+          (responseAttemptId != null && responseAttemptId.isNotEmpty)
+              ? responseAttemptId
+              : (session.id.isNotEmpty
+                  ? session.id
+                  : null); // Lock in the ID immediately
+
       debugPrint('🟢 startDailyQuiz → attemptId locked = "$_activeAttemptId"');
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
@@ -382,14 +415,21 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       }
 
       // Submit the attempt using the explicitly locked ID
-      final targetId = _activeAttemptId ?? currentSession.id;
+      final targetId =
+          (_activeAttemptId != null && _activeAttemptId!.isNotEmpty)
+              ? _activeAttemptId!
+              : currentSession.id;
 
       if (targetId.isEmpty) {
-        debugPrint('⚠️ CRITICAL ERROR: attemptId is empty right before submit! _activeAttemptId was $_activeAttemptId, currentSession.id was ${currentSession.id}');
+        debugPrint(
+            '⚠️ CRITICAL ERROR: attemptId is empty right before submit! _activeAttemptId was $_activeAttemptId, currentSession.id was ${currentSession.id}');
+        // We cannot compute authoritative correctness without attemptId.
+        // Avoid showing misleading local results.
+        return null;
       }
 
       debugPrint('🟢 completeQuiz → submitting attemptId = "$targetId"');
-      
+
       final submitResponse = await ApiService.submitAttempt(targetId);
 
       // ── Guest Fallback ────────────────────────────────────────────────────
@@ -398,16 +438,24 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       // refresh the stats providers so the Spider Graph / Stats screen
       // reflects this attempt's local data.
       if (submitResponse['_guestForbidden'] == true) {
-        debugPrint('ℹ️ Guest user — calculating results locally and refreshing stats');
+        debugPrint(
+            'ℹ️ Guest user — calculating results locally and refreshing stats');
         final guestSession = _buildLocalCompletedSession(currentSession);
         state = AsyncValue.data(guestSession);
         await StorageService.clearActiveQuizSession();
+
+        if (currentSession.templateId == '69ab8b4165c494ac914a2c39') {
+          debugPrint('🎓 Assessment completed (guest)! Setting onboarding true locally.');
+          await StorageService.setOnboardingComplete();
+        }
+
         // Invalidate stats so Spider Graph and dashboard re-render from local data
         _ref.invalidate(dashboardStatsProvider);
         _ref.invalidate(streakStatsProvider);
         _ref.invalidate(subjectAnalyticsProvider);
         _ref.invalidate(difficultyBreakdownProvider);
-        debugPrint('✅ Stats providers invalidated after guest local completion');
+        debugPrint(
+            '✅ Stats providers invalidated after guest local completion');
         return guestSession;
       }
       // ─────────────────────────────────────────────────────────────────────
@@ -416,20 +464,52 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       // skipped, percentage, timeTakenSeconds, submittedAt, perQuestion
       final submitData = submitResponse['data'] ?? submitResponse;
 
-      // Build a merged session: questions from local state + results from server
-      // We use fromJson which now handles the 'data' nesting and field mapping
+      // The submit endpoint may return 202 (evaluation in progress). Also, some
+      // backend implementations include score summary but we want perQuestion
+      // correctness (correctOption/isCorrect/explanation) from the result endpoint.
+      Map<String, dynamic>? resultResponse;
+      for (int i = 0; i < 5; i++) {
+        try {
+          resultResponse = await ApiService.getAttemptResult(targetId);
+          // Ensure evaluation is finished (perQuestion is present/populated).
+          final rr = resultResponse;
+          final perQ = rr['data'] is Map
+              ? (rr['data'] as Map)['perQuestion']
+              : rr['perQuestion'];
+          if (perQ is List && perQ.isNotEmpty) break;
+        } catch (_) {
+          // Wait a little before retrying. Result should become available
+          // after the evaluation finishes.
+          await Future.delayed(Duration(seconds: i == 0 ? 1 : 2));
+        }
+      }
+
+      final evaluationData = (() {
+        if (resultResponse == null) return submitData;
+        final rr = resultResponse;
+        return rr['data'] ?? rr;
+      })();
+
+      // Build a merged session: questions from local state + results from server.
       final completedSession = QuizSession.fromJson({
-        ...submitData,
-        // Ensure we keep the local questions if the server didn't send them back in the submit response
-        if (submitData['questions'] == null) 'questions': currentSession.questions.map((e) => e.toJson()).toList(),
+        ...evaluationData,
+        // Ensure we keep the local questions (result endpoint usually omits them).
+        if (evaluationData['questions'] == null)
+          'questions': currentSession.questions.map((e) => e.toJson()).toList(),
         'userId': currentSession.userId,
         'examId': currentSession.examId,
         'category': currentSession.category,
         'difficulty': currentSession.difficulty,
+        'status': 'completed',
       });
 
       state = AsyncValue.data(completedSession);
       await StorageService.clearActiveQuizSession();
+
+      if (currentSession.templateId == '69ab8b4165c494ac914a2c39') {
+        debugPrint('🎓 Assessment completed (success)! Setting onboarding true locally.');
+        await StorageService.setOnboardingComplete();
+      }
 
       // Invalidate stats providers so dashboard and spider graph refresh
       _ref.invalidate(dashboardStatsProvider);
@@ -449,6 +529,11 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         final fallbackSession = _buildLocalCompletedSession(currentSession);
         state = AsyncValue.data(fallbackSession);
         await StorageService.clearActiveQuizSession();
+
+        if (currentSession.templateId == '69ab8b4165c494ac914a2c39') {
+          debugPrint('🎓 Assessment completed (fallback)! Setting onboarding true locally.');
+          await StorageService.setOnboardingComplete();
+        }
         return fallbackSession;
       } catch (fallbackError) {
         debugPrint('❌ Even local fallback failed: $fallbackError');

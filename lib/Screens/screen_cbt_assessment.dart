@@ -9,6 +9,8 @@ import '../services/api/api_service.dart';
 import '../models/models.dart' hide QuestionOption;
 import '../widgets/cbt_widgets/question_palette_panel.dart';
 import 'screen_quiz_review.dart';
+import 'screen18_dashboard.dart';
+import '../utils/haptic_helper.dart';
 
 class ScreenCbtAssessment extends ConsumerStatefulWidget {
   const ScreenCbtAssessment({super.key});
@@ -107,8 +109,9 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       // Calculate how much time is left based on DateTime.now()
       final DateTime? expiresAt = session.expiresAt;
       final int? durationSeconds = session.durationSeconds;
-      
-      final DateTime endTime = expiresAt ?? session.startTime.add(Duration(seconds: durationSeconds ?? 3600));
+
+      final DateTime endTime = expiresAt ??
+          session.startTime.add(Duration(seconds: durationSeconds ?? 3600));
       final remaining = endTime.difference(DateTime.now()).inSeconds;
 
       if (remaining > 0) {
@@ -355,7 +358,24 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
 
     if (!mounted) return;
 
-    completedSession ??= preSubmitSession;
+    if (completedSession == null) {
+      // If we couldn't submit/evaluate, pre-submit CBT sessions may be
+      // sanitized (no correct answers from backend). Avoid showing a 0%
+      // result that looks real.
+      if (!mounted) return;
+      HapticHelper.mediumImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Quiz failed to submit. Please restart and try again.'),
+        ),
+      );
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const Screen18Dashboard()),
+        (route) => false,
+      );
+      return;
+    }
 
     if (!context.mounted || completedSession == null) return;
 
@@ -388,9 +408,25 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
         orElse: () => SubmittedAnswer(questionId: question.id),
       );
 
-      final correctOpt = serverQ?.correctOption ?? question.correctAnswer;
-      final selectedOpt = serverQ?.selectedOption ?? userAnswer.selectedOption;
-      final isCorrect = serverQ?.isCorrect ?? (selectedOpt == correctOpt);
+      String correctOpt = (serverQ?.correctOption ?? question.correctAnswer);
+      String? selectedOpt =
+          serverQ?.selectedOption ?? userAnswer.selectedOption;
+
+      // Backend may return option TEXT instead of A/B/C/D keys.
+      if (selectedOpt != null &&
+          !question.options.any((o) => o.key == selectedOpt) &&
+          question.options.any((o) => o.text == selectedOpt)) {
+        selectedOpt =
+            question.options.firstWhere((o) => o.text == selectedOpt).key;
+      }
+      if (!question.options.any((o) => o.key == correctOpt) &&
+          question.options.any((o) => o.text == correctOpt)) {
+        correctOpt =
+            question.options.firstWhere((o) => o.text == correctOpt).key;
+      }
+
+      final isCorrect = serverQ?.isCorrect ??
+          (selectedOpt != null && selectedOpt == correctOpt);
       final explanation = serverQ?.explanation ??
           question.explanation ??
           'No explanation available';
@@ -811,8 +847,10 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _showAIExplanation(session.questions[currentIndex].id),
-                    icon: const Icon(Icons.auto_awesome, size: 16, color: Color(0xFF1E88E5)),
+                    onPressed: () =>
+                        _showAIExplanation(session.questions[currentIndex].id),
+                    icon: const Icon(Icons.auto_awesome,
+                        size: 16, color: Color(0xFF1E88E5)),
                     label: Text(
                       'AI Explain',
                       style: GoogleFonts.poppins(

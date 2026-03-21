@@ -389,8 +389,13 @@ class AuthService {
             debugPrint('✅ Successfully synced with backend.');
             
             // Check for user role
-            final List<dynamic> roles = data['roles'] ?? [];
-            final hasUserRole = roles.contains('user');
+            final dynamic roleData = data['roles'] ?? data['role'];
+            bool hasUserRole = false;
+            if (roleData is List) {
+              hasUserRole = roleData.contains('user');
+            } else if (roleData is String) {
+              hasUserRole = roleData == 'user';
+            }
             await SecureStorageService.saveHasUserRole(hasUserRole);
             
             if (hasUserRole) {
