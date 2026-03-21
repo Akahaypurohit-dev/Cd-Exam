@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import 'package:flutter/foundation.dart';
 import '../services/api/api_service.dart';
+import '../services/storage_service.dart';
 import '../models/models.dart';
 import 'bookmark_provider.dart';
 import 'analytics_provider.dart';
@@ -22,7 +23,12 @@ final userInfoProvider = FutureProvider<UserExamProfile?>((ref) async {
   }
 
   try {
-    return await ApiService.getUserProfile();
+    final profile = await ApiService.getUserProfile();
+    // Keep local flag in sync so logout/reinstall flows match the server
+    if (profile?.onboardingCompleted == true) {
+      await StorageService.setOnboardingComplete();
+    }
+    return profile;
   } catch (e) {
     // User might not be registered in backend yet
     return null;
@@ -39,6 +45,9 @@ class UserInfoNotifier extends StateNotifier<AsyncValue<UserExamProfile?>> {
     state = const AsyncValue.loading();
     try {
       final userInfo = await ApiService.getUserProfile();
+      if (userInfo?.onboardingCompleted == true) {
+        await StorageService.setOnboardingComplete();
+      }
       state = AsyncValue.data(userInfo);
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
@@ -70,6 +79,8 @@ class UserInfoNotifier extends StateNotifier<AsyncValue<UserExamProfile?>> {
         focusAreas: focusAreas ?? currentProfile?.focusAreas,
         dailyQuestionGoal:
             dailyQuestionGoal ?? currentProfile?.dailyQuestionGoal ?? 20,
+        onboardingCompleted:
+            onboardingCompleted ?? currentProfile?.onboardingCompleted ?? false,
       );
 
       final updatedProfile = await ApiService.updateUserProfile(profile);

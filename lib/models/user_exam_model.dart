@@ -164,6 +164,9 @@ class UserExamProfile {
 
     map['dailyQuestionGoal'] = dailyQuestionGoal;
 
+    // Always send so partial PUTs don't accidentally clear server state
+    map['onboardingCompleted'] = onboardingCompleted;
+
     return map;
   }
 }

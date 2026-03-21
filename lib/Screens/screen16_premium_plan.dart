@@ -4,6 +4,8 @@ import 'package:cd_exam/Screens/screen18_dashboard.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:cd_exam/config/app_text_styles.dart';
 import 'screen_daily_streak_flashcards.dart';
+import '../models/models.dart';
+import '../services/api/api_service.dart';
 import '../services/storage_service.dart';
 
 class Screen16PremiumPlan extends StatefulWidget {
@@ -63,6 +65,23 @@ class _Screen16PremiumPlanState extends State<Screen16PremiumPlan> {
                   GestureDetector(
                     onTap: () async {
                       await StorageService.setOnboardingComplete();
+                      try {
+                        final existing = await ApiService.getUserProfile();
+                        await ApiService.updateUserProfile(UserExamProfile(
+                          userExamId: existing?.userExamId ?? '',
+                          onboardingCompleted: true,
+                          proficiencyLevel: existing?.proficiencyLevel,
+                          targetScoreGoal: existing?.targetScoreGoal,
+                          preferredStudyTime: existing?.preferredStudyTime,
+                          focusAreas: existing?.focusAreas,
+                          examDate: existing?.examDate,
+                          dailyQuestionGoal: existing?.dailyQuestionGoal ?? 20,
+                        ));
+                      } catch (e) {
+                        debugPrint(
+                            '⚠️ Premium screen: could not sync onboarding to server: $e');
+                      }
+                      if (!mounted) return;
                       if (StorageService.shouldShowDailyFlashcards()) {
                         Navigator.pushReplacement(
                           context,

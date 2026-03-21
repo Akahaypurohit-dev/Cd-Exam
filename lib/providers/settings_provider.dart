@@ -226,8 +226,10 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       String targetScore = state.selectedScoreGoal;
       if (targetScore == 'High Pass') targetScore = 'HighPass';
 
+      final existing = await ApiService.getUserProfile();
+
       final profile = UserExamProfile(
-        userExamId: '',
+        userExamId: existing?.userExamId ?? '',
         focusAreas: focusAreaIds,
         proficiencyLevel: state.selectedDifficulty,
         targetScoreGoal: targetScore,
@@ -235,6 +237,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
             ? state.practiceSchedule
             : "Morning",
         dailyQuestionGoal: currentDailyGoal,
+        onboardingCompleted: existing?.onboardingCompleted ?? false,
       );
 
       await ApiService.updateUserProfile(profile);

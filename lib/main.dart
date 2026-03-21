@@ -13,9 +13,7 @@ import 'services/storage_service.dart';
 import 'services/auth_service.dart';
 import 'providers/auth_provider.dart';
 import 'providers/user_provider.dart';
-import 'providers/exam_provider.dart';
 import 'widgets/connectivity_wrapper.dart';
-import 'screens/screen6_assessment_welcome.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -85,70 +83,60 @@ class MyApp extends ConsumerWidget {
   }
 
   Widget _buildHomeScreen(WidgetRef ref) {
+    // 1. Check if user has actively tapped "Get Started"
+    final hasTappedGetStarted = ref.watch(hasTappedGetStartedProvider);
+    
+    // 2. Check local storage for onboarding status
+    final bool localIsOnboardingComplete = StorageService.isOnboardingComplete();
+
+    // 3. Early return for Welcome Screen
+    if (!hasTappedGetStarted && !localIsOnboardingComplete) {
+      return const WelcomeScreen();
+    }
+
+    // 4. If onboarding is NOT complete, immediately show onboarding screen
+    // This provides the "Instant" feel the user requested.
+    if (!localIsOnboardingComplete) {
+      return const Screen2HowWeHelp();
+    }
+
+    // 5. If onboarding IS complete, we need auth and user info to decide 
+    // between Dashboard or Daily Streak.
     final authState = ref.watch(authStateProvider);
+    final bool showDailyFlashcards = StorageService.shouldShowDailyFlashcards();
 
     return authState.when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (_, __) => const Scaffold(body: Center(child: Text('Error loading auth state'))),
       data: (user) {
-        final hasTappedGetStarted = ref.watch(hasTappedGetStartedProvider);
-        final bool localIsOnboardingComplete = StorageService.isOnboardingComplete();
-        final bool showDailyFlashcards = StorageService.shouldShowDailyFlashcards();
-
         if (user == null) {
-          // Unauthenticated user logic
-          return hasTappedGetStarted ? const Screen2HowWeHelp() : const WelcomeScreen();
+          // Fallback if auth is lost but onboarding was complete
+          return const WelcomeScreen();
         }
 
-        // Authenticated user logic: Wait for backend profile & exams
         final userInfoAsync = ref.watch(userInfoProvider);
-        final userExamAsync = ref.watch(userExamMeProvider);
-        final assessmentCompletedAsync = ref.watch(assessmentCompletionProvider);
 
-        final isLoading = userInfoAsync.isLoading || userExamAsync.isLoading || assessmentCompletedAsync.isLoading;
-        final hasError = userInfoAsync.hasError || userExamAsync.hasError;
-
-        if (isLoading) {
-          // DO NOT INTERRUPT THE VISUAL FLOW IF THEY ACTIVELY TAPPED GET STARTED!
-          if (hasTappedGetStarted && !localIsOnboardingComplete) {
-             return const Screen2HowWeHelp();
-          }
-          // Otherwise, show persistent loading (they are a returning user waiting for profile sync)
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-
-        if (hasError) {
-          // Fallback on error
-          if (localIsOnboardingComplete) {
-             return showDailyFlashcards ? const DailyStreakFlashcardsScreen() : const Screen18Dashboard();
-          }
-          return hasTappedGetStarted ? const Screen2HowWeHelp() : const WelcomeScreen();
-        }
-
-        final userInfo = userInfoAsync.value;
-        final userExam = userExamAsync.value;
-        final isAssessmentCompleted = assessmentCompletedAsync.value ?? false;
-
-        // 1. Dashboard Routing: Tripartite Sync
-        // a) Is onboardingCompleted true in the backend profile?
-        // b) Is the user linked to the correct Template ID?
-        // c) Has the assessment been submitted for this Template ID?
-        if (userInfo != null && userInfo.onboardingCompleted && 
-            userExam != null && userExam.templateId == '69ab8b4165c494ac914a2c39' &&
-            isAssessmentCompleted) {
-              StorageService.setOnboardingComplete(); // Keep local in sync
-              return showDailyFlashcards ? const DailyStreakFlashcardsScreen() : const Screen18Dashboard();
-        }
-
-        // 2. Assessment Routing: User completed Onboarding but NOT the assessment
-        if (userInfo != null && userInfo.onboardingCompleted) {
-            // Important: We don't route them to the dashboard, we route them to the Assessment!
-            return const Screen6AssessmentWelcome();
-        }
-
-        // 3. Fallback: User hasn't finished onboarding yet
-        return hasTappedGetStarted ? const Screen2HowWeHelp() : const WelcomeScreen();
+        return userInfoAsync.when(
+          data: (userInfo) {
+            // Success: Route based on Daily Flashcards setting
+            if (showDailyFlashcards) {
+              return const DailyStreakFlashcardsScreen();
+            } else {
+              return const Screen18Dashboard();
+            }
+          },
+          loading: () => const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+          error: (_, __) => const Scaffold(
+            body: Center(child: Text('Error loading user profile')),
+          ),
+        );
       },
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, __) => const Scaffold(
+        body: Center(child: Text('Error loading auth state')),
+      ),
     );
   }
 }
