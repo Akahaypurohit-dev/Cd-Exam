@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:cd_exam/config/app_text_styles.dart';
 import 'package:cd_exam/config/app_constants.dart';
 import 'package:cd_exam/Screens/screen7_exam_date.dart'; // We will navigate to 7 eventually
+import '../widgets/bouncing_wrapper.dart';
 
 class AssessmentIntroScreen extends StatefulWidget {
   const AssessmentIntroScreen({super.key});
@@ -63,7 +65,7 @@ class _AssessmentIntroScreenState extends State<AssessmentIntroScreen>
       // Actually per plan, Screen 7 is next after this flow
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const Screen7ExamDate()),
+        CupertinoPageRoute(builder: (_) => const Screen7ExamDate()),
       );
     }
   }
@@ -156,22 +158,24 @@ class _AssessmentIntroScreenState extends State<AssessmentIntroScreen>
               const SizedBox(height: AppDimensions.paddingL),
 
               // Next Button
-              SizedBox(
-                width: double.infinity,
-                height: AppDimensions.buttonHeight,
-                child: ElevatedButton(
-                  onPressed: _nextPage,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppDimensions.radiusL),
+              BouncingWrapper(
+                child: SizedBox(
+                  width: double.infinity,
+                  height: AppDimensions.buttonHeight,
+                  child: ElevatedButton(
+                    onPressed: _nextPage,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppDimensions.radiusL),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    _currentPage == 0 ? "Let's Start" : 'Next',
-                    style: AppTextStyles.button,
+                    child: Text(
+                      _currentPage == 0 ? "Let's Start" : 'Next',
+                      style: AppTextStyles.button,
+                    ),
                   ),
                 ),
               ),
@@ -188,10 +192,10 @@ class _AssessmentIntroScreenState extends State<AssessmentIntroScreen>
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const Spacer(),
-        Text('p.',
+        Text('E.',
             style: AppTextStyles.heading1.copyWith(fontSize: 80, height: 1)),
         const SizedBox(height: AppDimensions.paddingL),
-        Text('Welcome to Prepia', style: AppTextStyles.heading2),
+        Text('Welcome to Edushift', style: AppTextStyles.heading2),
         const SizedBox(height: AppDimensions.paddingM),
         Text(
           'Before beginning, let\'s get to know you so we can create your personalized study plan.',

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,7 +52,8 @@ class _Screen14GeneratingPlanState extends ConsumerState<Screen14GeneratingPlan>
           for (final categoryStr in settings.focusCategories) {
             final matchedSubject = subjects.firstWhere(
               (s) => s.name.toLowerCase() == categoryStr.toLowerCase(),
-              orElse: () => Subject(id: categoryStr, name: categoryStr, slug: '', weightage: 0),
+              orElse: () => Subject(
+                  id: categoryStr, name: categoryStr, slug: '', weightage: 0),
             );
             // Backend expects slugs (e.g. 'project-mgmt-fundamentals'), not MongoDB IDs
             final slug = matchedSubject.slug.isNotEmpty
@@ -107,7 +109,7 @@ class _Screen14GeneratingPlanState extends ConsumerState<Screen14GeneratingPlan>
     if (mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
+        CupertinoPageRoute(
           builder: (context) => const Screen15StudyPlan(),
         ),
         (route) => false,

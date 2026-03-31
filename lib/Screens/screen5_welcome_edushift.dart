@@ -1,9 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../google_fonts_shim.dart';
 import 'screen6_self_assessment.dart';
 
-class Screen5WelcomePrepia extends StatelessWidget {
-  const Screen5WelcomePrepia({super.key});
+class Screen5WelcomeEdushift extends StatelessWidget {
+  const Screen5WelcomeEdushift({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +48,7 @@ class Screen5WelcomePrepia extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'p.',
+                    'E.',
                     style: GoogleFonts.poppins(
                       fontSize: 80,
                       fontWeight: FontWeight.bold,
@@ -62,7 +63,7 @@ class Screen5WelcomePrepia extends StatelessWidget {
 
               // Title
               Text(
-                'Welcome to Prepia',
+                'Welcome to Edushift',
                 style: GoogleFonts.poppins(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -91,7 +92,7 @@ class Screen5WelcomePrepia extends StatelessWidget {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      CupertinoPageRoute(
                           builder: (_) => const Screen6SelfAssessment()),
                     );
                   },

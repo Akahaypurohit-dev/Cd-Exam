@@ -64,7 +64,8 @@ class ScreenDailyGoal extends ConsumerWidget {
     final isSelected = settings.onboardingDailyGoal == title;
 
     return GestureDetector(
-      onTap: () => ref.read(settingsProvider.notifier).setOnboardingDailyGoal(title),
+      onTap: () =>
+          ref.read(settingsProvider.notifier).setOnboardingDailyGoal(title),
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(

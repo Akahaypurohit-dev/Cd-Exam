@@ -69,3 +69,4 @@ final assessmentCompletionProvider = FutureProvider<bool>((ref) async {
     templateId: '69ab8b4165c494ac914a2c39',
   );
 });
+

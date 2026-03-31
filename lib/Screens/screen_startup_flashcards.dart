@@ -70,7 +70,8 @@ class _ScreenStartupFlashcardsState extends State<ScreenStartupFlashcards> {
         // Check if bookmarked in local app state, or based on the 'source' field
         bool isBookmarked = flashcardMap['source'] == 'bookmark';
 
-        final textContent = flashcardMap['text'] as String? ?? 'No content available';
+        final textContent =
+            flashcardMap['text'] as String? ?? 'No content available';
 
         mappedData.add(FlashcardData(
           id: flashcardMap['questionId'] as String? ?? 'id-$i',
@@ -156,7 +157,8 @@ class _ScreenStartupFlashcardsState extends State<ScreenStartupFlashcards> {
             LinearProgressIndicator(
               value: (_currentPage + 1) / _flashcards.length,
               backgroundColor: Colors.grey[300],
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AppColors.primary),
               minHeight: 2,
             ),
 

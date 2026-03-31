@@ -121,3 +121,4 @@ final userInfoNotifierProvider =
         (ref) {
   return UserInfoNotifier(ref);
 });
+

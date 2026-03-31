@@ -68,13 +68,13 @@ class ScreenContactUs extends StatelessWidget {
             _buildContactCard(
               icon: Icons.email_outlined,
               title: 'Email Us',
-              subtitle: 'info@prepia.com',
+              subtitle: 'info@Edushift.com',
             ),
             const SizedBox(height: 16),
             _buildContactCard(
               icon: Icons.language,
               title: 'Website',
-              subtitle: 'https://prepia.com',
+              subtitle: 'https://Edushift.com',
             ),
             const SizedBox(height: 16),
             _buildContactCard(
@@ -88,7 +88,10 @@ class ScreenContactUs extends StatelessWidget {
     );
   }
 
-  Widget _buildContactCard({required IconData icon, required String title, required String subtitle}) {
+  Widget _buildContactCard(
+      {required IconData icon,
+      required String title,
+      required String subtitle}) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(

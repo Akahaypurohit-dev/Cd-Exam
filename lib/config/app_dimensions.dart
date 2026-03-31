@@ -23,3 +23,4 @@ class AppDimensions {
   // Layout
   static const double maxWidthMobile = 600.0;
 }
+

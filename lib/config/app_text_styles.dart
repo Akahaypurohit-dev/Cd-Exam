@@ -65,3 +65,4 @@ class AppTextStyles {
   static TextStyle get bodyMediumSecondary =>
       bodyMedium.copyWith(color: AppColors.textSecondary);
 }
+

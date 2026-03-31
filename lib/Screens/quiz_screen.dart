@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:cd_exam/config/app_text_styles.dart';
@@ -41,7 +42,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void _submitQuiz() {
     // Navigate to results or processing
-    // Navigator.push(context, MaterialPageRoute(builder: (_) => const Screen14QuizReview()));
+    // Navigator.push(context, CupertinoPageRoute(builder: (_) => const Screen14QuizReview()));
     print('Quiz Submitted: $_selectedAnswers');
   }
 

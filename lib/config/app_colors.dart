@@ -2,18 +2,18 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   // Primary
-  static const Color primary = Color(0xFF1A6CE8);
-  static const Color primaryDark = Color(0xFF002147);
-  static const Color primaryLight = Color(0xFFE6F2FF);
+  static const Color primary = Color(0xFF0F3661);
+  static const Color primaryDark = Color(0xFF0F3661);
+  static const Color primaryLight = Color(0xFFFDECE5);
 
   // Secondary / Accents
   static const Color accentYellow = Color(0xFFFACC15);
-  static const Color accentOrange = Color(0xFFFF9800);
+  static const Color accentOrange = Color(0xFFB14E32); // Terracotta
   static const Color accentRed = Color(0xFFEF4444);
   static const Color accentGreen = Color(0xFF10B981);
 
   // Text
-  static const Color textPrimary = Color(0xFF002147);
+  static const Color textPrimary = Color(0xFF0F3661);
   static const Color textSecondary = Color(0xFF4B5563); // Gray 700
   static const Color textTertiary = Color(0xFF6B7280); // Gray 500
   static const Color textLight = Colors.white;
@@ -53,3 +53,4 @@ class AppColors {
     end: Alignment.bottomRight,
   );
 }
+

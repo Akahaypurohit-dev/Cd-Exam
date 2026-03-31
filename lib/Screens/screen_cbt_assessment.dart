@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,15 +6,19 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../providers/providers.dart';
 import '../services/storage_service.dart';
-import '../services/api/api_service.dart';
 import '../models/models.dart' hide QuestionOption;
 import '../widgets/cbt_widgets/question_palette_panel.dart';
 import 'screen_quiz_review.dart';
 import 'screen18_dashboard.dart';
 import '../utils/haptic_helper.dart';
+import '../widgets/custom_loading_overlay.dart';
+import '../config/app_colors.dart';
+import 'package:animate_do/animate_do.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class ScreenCbtAssessment extends ConsumerStatefulWidget {
-  const ScreenCbtAssessment({super.key});
+  final String title;
+  const ScreenCbtAssessment({super.key, this.title = 'Assessment'});
 
   @override
   ConsumerState<ScreenCbtAssessment> createState() =>
@@ -22,7 +27,7 @@ class ScreenCbtAssessment extends ConsumerStatefulWidget {
 
 class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
   Timer? _timer;
-  int _secondsRemaining = 3600; // 1 hour mock, replace with actual if exists
+  int _secondsRemaining = 600; // 10 minutes mock, replace with actual if exists
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late PageController _pageController;
@@ -111,7 +116,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       final int? durationSeconds = session.durationSeconds;
 
       final DateTime endTime = expiresAt ??
-          session.startTime.add(Duration(seconds: durationSeconds ?? 3600));
+          session.startTime.add(Duration(seconds: durationSeconds ?? 600));
       final remaining = endTime.difference(DateTime.now()).inSeconds;
 
       if (remaining > 0) {
@@ -129,27 +134,10 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
   }
 
   Future<void> _handleTimeUp() async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => WillPopScope(
-        onWillPop: () async => false,
-        child: const AlertDialog(
-          title: Text('Time Up!'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Submitting your exam... Please wait.'),
-            ],
-          ),
-        ),
-      ),
-    );
+    CustomLoadingOverlay.show(context, message: 'Time Up! Submitting exam...');
     await _completeTest();
     if (mounted) {
-      Navigator.of(context, rootNavigator: true).pop(); // Close wait dialog
+      CustomLoadingOverlay.hide(context);
     }
   }
 
@@ -266,26 +254,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
   }
 
   Future<bool> _onWillPop() async {
-    bool? shouldQuit = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Quit Exam'),
-        content: const Text(
-            'Are you sure you want to exit? Your progress is saved locally, but the timer will continue.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Quit'),
-          ),
-        ],
-      ),
-    );
-    return shouldQuit ?? false;
+    return true;
   }
 
   void _showSubmitConfirmation() {
@@ -308,15 +277,6 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
           ),
         ],
       ),
-    );
-  }
-
-  void _showAIExplanation(String questionId) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _AIExplanationSheet(questionId: questionId),
     );
   }
 
@@ -371,7 +331,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       );
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const Screen18Dashboard()),
+        CupertinoPageRoute(builder: (_) => const Screen18Dashboard()),
         (route) => false,
       );
       return;
@@ -385,7 +345,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
+      CupertinoPageRoute(
         builder: (context) => ScreenQuizReview(
           totalTime: totalTime,
           correctAnswers: correctCount,
@@ -474,7 +434,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
 
           return Scaffold(
             key: _scaffoldKey,
-            backgroundColor: const Color(0xFFF8FAFC),
+            backgroundColor: Colors.white,
             endDrawer: Drawer(
               child: QuestionPalettePanel(
                 sectionName: session.questions[currentIndex].metadata.category,
@@ -484,7 +444,24 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
               ),
             ),
             appBar: _buildAppBar(session, currentIndex),
-            body: LayoutBuilder(
+            body: Stack(
+              children: [
+                // Global gradient background
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.0, 0.45, 1.0],
+                      colors: [
+                        AppColors.primaryLight,
+                        Color(0xFFEFEEE9),
+                        Colors.white,
+                      ],
+                    ),
+                  ),
+                ),
+                LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 800;
                 final questionArea = Column(
@@ -499,7 +476,10 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                           final currentQuestion = session.questions[index];
                           return Column(
                             children: [
-                              _buildQuestionHeader(index, currentQuestion),
+                              FadeInDown(
+                                duration: const Duration(milliseconds: 400),
+                                child: _buildQuestionHeader(index, currentQuestion),
+                              ),
                               Expanded(
                                 child: SingleChildScrollView(
                                   padding: const EdgeInsets.all(24),
@@ -507,19 +487,26 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        currentQuestion.content,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w500,
-                                          color: Colors.black87,
-                                          height: 1.6,
+                                      FadeIn(
+                                        duration: const Duration(milliseconds: 600),
+                                        child: Text(
+                                          currentQuestion.content,
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                            color: Colors.black87,
+                                            height: 1.6,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(height: 32),
-                                      ...currentQuestion.options.map((option) =>
-                                          _buildRadioOption(
-                                              option, session, index)),
+                                      ...currentQuestion.options.asMap().entries.map((entry) =>
+                                          FadeInUp(
+                                            duration: const Duration(milliseconds: 400),
+                                            delay: Duration(milliseconds: 100 * entry.key),
+                                            child: _buildRadioOption(
+                                                entry.value, session, index),
+                                          )),
                                     ],
                                   ),
                                 ),
@@ -556,7 +543,9 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                 return questionArea;
               },
             ),
-          );
+          ],
+        ),
+      );
         },
         loading: () => Scaffold(
           body: Center(
@@ -638,7 +627,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
         }),
       ),
       title: Text(
-        'Assessment',
+        widget.title,
         style: GoogleFonts.poppins(color: Colors.white, fontSize: 16),
       ),
       actions: [
@@ -846,64 +835,45 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        _showAIExplanation(session.questions[currentIndex].id),
-                    icon: const Icon(Icons.auto_awesome,
-                        size: 16, color: Color(0xFF1E88E5)),
-                    label: Text(
-                      'AI Explain',
-                      style: GoogleFonts.poppins(
-                        color: const Color(0xFF1E88E5),
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
+                  child: BouncingWrapper(
+                    child: OutlinedButton(
+                      onPressed: () => _markForReview(session, currentIndex),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        side: const BorderSide(color: Color(0xFF70428B)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                      ),
+                      child: Text(
+                        'Mark/Review',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                            color: const Color(0xFF70428B),
+                            fontWeight: FontWeight.w500,
+                            fontSize: 13),
                       ),
                     ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: Color(0xFF1E88E5)),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _markForReview(session, currentIndex),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: Color(0xFF70428B)),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
-                    child: Text(
-                      'Mark/Review',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                          color: const Color(0xFF70428B),
-                          fontWeight: FontWeight.w500,
-                          fontSize: 13),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _clearResponse(session, currentIndex),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: BorderSide(color: Colors.grey.shade400),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
-                    child: Text(
-                      'Clear',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                          color: Colors.black87,
-                          fontWeight: FontWeight.w500,
-                          fontSize: 13),
+                  child: BouncingWrapper(
+                    child: OutlinedButton(
+                      onPressed: () => _clearResponse(session, currentIndex),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        side: BorderSide(color: Colors.grey.shade400),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                      ),
+                      child: Text(
+                        'Clear',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 13),
+                      ),
                     ),
                   ),
                 ),
@@ -915,24 +885,26 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
               children: [
                 Expanded(
                   flex: 2,
-                  child: ElevatedButton(
-                    onPressed: isLast
-                        ? null
-                        : () => _saveAndNext(session, currentIndex),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF67B437), // Green
-                      disabledBackgroundColor: Colors.grey.shade300,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      'Save & Next',
-                      style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14),
+                  child: BouncingWrapper(
+                    child: ElevatedButton(
+                      onPressed: isLast
+                          ? null
+                          : () => _saveAndNext(session, currentIndex),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF67B437),
+                        disabledBackgroundColor: Colors.grey.shade300,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                        elevation: 0,
+                      ),
+                      child: Text(
+                        'Save & Next',
+                        style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14),
+                      ),
                     ),
                   ),
                 ),
@@ -940,22 +912,23 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                   const SizedBox(width: 12),
                   Expanded(
                     flex: 1,
-                    child: ElevatedButton(
-                      onPressed: _showSubmitConfirmation,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                            const Color(0xFF4DB6AC), // Custom submission color
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        'Submit Test',
-                        style: GoogleFonts.poppins(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14),
+                    child: BouncingWrapper(
+                      child: ElevatedButton(
+                        onPressed: _showSubmitConfirmation,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF4DB6AC),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          'Submit Test',
+                          style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14),
+                        ),
                       ),
                     ),
                   ),
@@ -964,127 +937,6 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AIExplanationSheet extends StatefulWidget {
-  final String questionId;
-  const _AIExplanationSheet({required this.questionId});
-
-  @override
-  State<_AIExplanationSheet> createState() => _AIExplanationSheetState();
-}
-
-class _AIExplanationSheetState extends State<_AIExplanationSheet> {
-  String _explanation = '';
-  bool _isLoading = true;
-  StreamSubscription? _subscription;
-
-  @override
-  void initState() {
-    super.initState();
-    _startExplanation();
-  }
-
-  void _startExplanation() {
-    _subscription = ApiService.aiExplainStream(widget.questionId).listen(
-      (chunk) {
-        if (mounted) {
-          setState(() {
-            _explanation += chunk;
-            _isLoading = false;
-          });
-        }
-      },
-      onError: (e) {
-        if (mounted) {
-          setState(() {
-            _explanation = 'Error: Failed to fetch explanation. $e';
-            _isLoading = false;
-          });
-        }
-      },
-      onDone: () {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-          });
-        }
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _subscription?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.7,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.auto_awesome, color: Color(0xFF1E88E5)),
-                  const SizedBox(width: 8),
-                  Text(
-                    'AI Explanation',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ],
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-          const Divider(),
-          const SizedBox(height: 16),
-          Expanded(
-            child: SingleChildScrollView(
-              child: _isLoading && _explanation.isEmpty
-                  ? const Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: 16),
-                          Text('AI is thinking...'),
-                        ],
-                      ),
-                    )
-                  : Text(
-                      _explanation,
-                      style: GoogleFonts.poppins(
-                        fontSize: 15,
-                        color: Colors.black87,
-                        height: 1.6,
-                      ),
-                    ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -6,7 +6,7 @@ import '../services/storage_service.dart';
 import '../services/api/api_service.dart';
 import '../providers/bookmark_provider.dart';
 import 'screen18_dashboard.dart';
-
+import '../widgets/bouncing_wrapper.dart';
 
 class FlashcardData {
   final String term;
@@ -66,7 +66,7 @@ class _DailyStreakFlashcardsScreenState
     await Future.wait([
       _loadFlashcardsFromApi(),
     ]);
-    
+
     setState(() {
       _isLoading = false;
     });
@@ -91,7 +91,8 @@ class _DailyStreakFlashcardsScreenState
                 : 'General';
 
         bool isBookmarked = flashcardMap['source'] == 'bookmark';
-        final textContent = flashcardMap['text'] as String? ?? 'No content available';
+        final textContent =
+            flashcardMap['text'] as String? ?? 'No content available';
 
         mappedData.add(FlashcardData(
           id: flashcardMap['questionId'] as String? ?? 'id-$i',
@@ -114,14 +115,14 @@ class _DailyStreakFlashcardsScreenState
           id: 'fb1',
           category: 'Getting Started',
           term: 'Welcome to Daily Flashcards!',
-          definition: "We couldn't load your personalized flashcards today. Check back later.",
+          definition:
+              "We couldn't load your personalized flashcards today. Check back later.",
           categoryColor: const Color(0xFF6366F1),
           icon: Icons.info_outline,
         )
       ];
     }
   }
-
 
   void _onClose() {
     if (widget.isManualOpen) {
@@ -158,7 +159,6 @@ class _DailyStreakFlashcardsScreenState
     return _buildFlashcardsState();
   }
 
-
   Widget _buildFlashcardsState() {
     return Container(
       key: const ValueKey('flashcards'),
@@ -181,7 +181,8 @@ class _DailyStreakFlashcardsScreenState
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
@@ -210,7 +211,8 @@ class _DailyStreakFlashcardsScreenState
                 },
                 itemBuilder: (context, index) {
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 24.0, vertical: 12),
                     child: Center(
                       child: AspectRatio(
                         aspectRatio: 0.8,
@@ -225,33 +227,37 @@ class _DailyStreakFlashcardsScreenState
             // "Next" or "Finish" Button
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: () {
-                    if (_currentPage < _flashcards.length - 1) {
-                      _pageController.nextPage(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                      );
-                    } else {
-                      _onClose();
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+              child: BouncingWrapper(
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      if (_currentPage < _flashcards.length - 1) {
+                        _pageController.nextPage(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                        );
+                      } else {
+                        _onClose();
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 4,
                     ),
-                    elevation: 4,
-                  ),
-                  child: Text(
-                    _currentPage < _flashcards.length - 1 ? "Next Card" : "Finish",
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                    child: Text(
+                      _currentPage < _flashcards.length - 1
+                          ? "Next Card"
+                          : "Finish",
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -328,7 +334,8 @@ class _FlashcardItemState extends ConsumerState<_FlashcardItem> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
                   color: widget.data.categoryColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
@@ -353,7 +360,7 @@ class _FlashcardItemState extends ConsumerState<_FlashcardItem> {
               ),
             ],
           ),
-          
+
           // Question Content - Centered in remaining space
           Expanded(
             child: Center(

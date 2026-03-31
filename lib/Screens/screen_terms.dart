@@ -13,7 +13,7 @@ class ScreenTerms extends StatelessWidget {
         elevation: 0,
         iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
         title: Text(
-          'prepia',
+          'Edushift',
           style: GoogleFonts.poppins(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -35,7 +35,8 @@ class ScreenTerms extends StatelessWidget {
             // Banner
             Container(
               width: double.infinity,
-              color: const Color(0xFF25395A), // Dark slate blue matching screenshot
+              color: const Color(
+                  0xFF25395A), // Dark slate blue matching screenshot
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,14 +53,15 @@ class ScreenTerms extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        'Prepia',
+                        'Edushift',
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           color: Colors.white,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(Icons.chevron_right, color: Colors.white, size: 16),
+                      const Icon(Icons.chevron_right,
+                          color: Colors.white, size: 16),
                       const SizedBox(width: 8),
                       Text(
                         'Terms & Conditions',
@@ -73,7 +75,7 @@ class ScreenTerms extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             // Content
             Padding(
               padding: const EdgeInsets.all(24.0),
@@ -81,7 +83,7 @@ class ScreenTerms extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Terms of Service for Prepia',
+                    'Terms of Service for Edushift',
                     style: GoogleFonts.poppins(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -108,7 +110,7 @@ class ScreenTerms extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'We are Prepia ("Company," "we," "us," or "our") under Aleos Studio LTD, a company registered in the United Kingdom. These Legal Terms constitute a legally binding agreement made between you, whether personally or on behalf of an entity ("you"), and Prepia, concerning your access to and use of our mobile applications and related services.',
+                    'We are Edushift ("Company," "we," "us," or "our") under Aleos Studio LTD, a company registered in the United Kingdom. These Legal Terms constitute a legally binding agreement made between you, whether personally or on behalf of an entity ("you"), and Edushift, concerning your access to and use of our mobile applications and related services.',
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       color: const Color(0xFF334155),

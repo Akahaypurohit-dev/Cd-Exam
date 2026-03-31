@@ -132,6 +132,46 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
     } catch (e, stack) {
+      if (e.toString().contains('429') && templateId != null) {
+        debugPrint('⚠️ 429 Handle: Recovering existing session for template: $templateId');
+        try {
+          final history = await ApiService.getQuizHistory(
+            examId: examId,
+            page: 1,
+            limit: 50,
+            completedOnly: false,
+          );
+          
+          final existingAttempt = history.firstWhere(
+            (attempt) => 
+               attempt is Map<String, dynamic> && 
+               attempt['templateId'] == templateId,
+            orElse: () => null,
+          );
+          
+          if (existingAttempt != null) {
+            final sessionId = existingAttempt['_id'] ?? existingAttempt['id'];
+            if (sessionId != null) {
+              final sessionData = await ApiService.getAttemptById(sessionId.toString());
+              final session = QuizSession.fromJson(sessionData);
+              _activeAttemptId = session.id;
+              state = AsyncValue.data(session);
+              await _saveLocalSession(session);
+              debugPrint('✅ Recovered existing session: $_activeAttemptId');
+              return;
+            }
+          }
+        } catch (recoveryError) {
+          debugPrint('❌ Failed to recover existing session: $recoveryError');
+        }
+      }
+
+      if (e.toString().contains('INSUFFICIENT_QUESTIONS') || e.toString().contains('422') || e.toString().contains('NaN') || e.toString().contains('INVALID_ID')) {
+        debugPrint('⚠️ Server error logic (INSUFFICIENT_QUESTIONS or NaN/422/INVALID_ID). Falling back to static simulation to allow immediate access.');
+        await startStaticCbtSimulation();
+        return;
+      }
+
       state = AsyncValue.error(e, stack);
     }
   }
@@ -175,6 +215,11 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
     } catch (e, stack) {
+      if (e.toString().contains('INSUFFICIENT_QUESTIONS') || e.toString().contains('422') || e.toString().contains('NaN') || e.toString().contains('INVALID_ID')) {
+        debugPrint('⚠️ Server error logic (INSUFFICIENT_QUESTIONS or NaN/422/INVALID_ID). Falling back to static simulation to allow immediate access.');
+        await startStaticCbtSimulation();
+        return;
+      }
       state = AsyncValue.error(e, stack);
     }
   }
@@ -208,6 +253,11 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
     } catch (e, stack) {
+      if (e.toString().contains('INSUFFICIENT_QUESTIONS') || e.toString().contains('422') || e.toString().contains('NaN') || e.toString().contains('INVALID_ID')) {
+        debugPrint('⚠️ Server error logic (INSUFFICIENT_QUESTIONS or NaN/422/INVALID_ID). Falling back to static simulation to allow immediate access.');
+        await startStaticCbtSimulation();
+        return;
+      }
       state = AsyncValue.error(e, stack);
     }
   }
@@ -639,3 +689,4 @@ final visitedQuestionsProvider = StateProvider<Set<String>>((ref) => {});
 /// Marked for Review Provider
 /// Tracks the IDs of questions that the user has explicitly marked for review
 final markedForReviewProvider = StateProvider<Set<String>>((ref) => {});
+

@@ -1,11 +1,30 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:animate_do/animate_do.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import '../utils/haptic_helper.dart';
 import '../services/api/api_service.dart';
 import 'screen18_dashboard.dart';
 import 'dart:async';
+import 'package:confetti/confetti.dart';
+import '../widgets/bouncing_wrapper.dart';
+
+String formatMarkdownContent(String text) {
+  return text
+      .replaceAll('<b>', '**')
+      .replaceAll('</b>', '**')
+      .replaceAll('<strong>', '**')
+      .replaceAll('</strong>', '**')
+      .replaceAll('<i>', '*')
+      .replaceAll('</i>', '*')
+      .replaceAll('<em>', '*')
+      .replaceAll('</em>', '*')
+      .replaceAll('<br>', '\n')
+      .replaceAll('<br/>', '\n')
+      .replaceAll('\\n', '\n');
+}
 
 // Data classes
 class QuestionOption {
@@ -58,53 +77,96 @@ class ScreenQuizReview extends StatefulWidget {
 }
 
 class _ScreenQuizReviewState extends State<ScreenQuizReview> {
+  late ConfettiController _confettiController;
+
+  @override
+  void initState() {
+    super.initState();
+    _confettiController =
+        ConfettiController(duration: const Duration(seconds: 3));
+
+    // Check score to fire confetti
+    final totalQuestions = widget.questions.length;
+    final percentage = totalQuestions > 0
+        ? ((widget.correctAnswers / totalQuestions) * 100).round()
+        : 0;
+
+    if (percentage >= 70) {
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) _confettiController.play();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _confettiController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final totalQuestions = widget.questions.length;
-    final percentage = totalQuestions > 0 
+    final percentage = totalQuestions > 0
         ? ((widget.correctAnswers / totalQuestions) * 100).round()
         : 0;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            _buildHeader(),
-
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    // Score Card
-                    FadeInDown(
-                      duration: const Duration(milliseconds: 600),
-                      child: _buildScoreCard(percentage)
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Stats Summary
-                    FadeInDown(
-                      duration: const Duration(milliseconds: 600),
-                      delay: const Duration(milliseconds: 200),
-                      child: _buildStatsSummary()
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Questions Review
-                    _buildQuestionsReview(),
-                  ],
-                ),
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0.0, 0.45, 1.0],
+                colors: [
+                  AppColors.primaryLight,
+                  Color(0xFFEFEEE9),
+                  Colors.white,
+                ],
               ),
             ),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                // Header
+                _buildHeader(),
 
-            // Footer
-            _buildFooter(),
-          ],
-        ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        // Score Card
+                        FadeInDown(
+                            duration: const Duration(milliseconds: 600),
+                            child: _buildScoreCard(percentage)),
+                        const SizedBox(height: 24),
+
+                        // Stats Summary
+                        FadeInDown(
+                            duration: const Duration(milliseconds: 600),
+                            delay: const Duration(milliseconds: 200),
+                            child: _buildStatsSummary()),
+                        const SizedBox(height: 24),
+
+                        // Questions Review
+                        _buildQuestionsReview(),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Footer
+                _buildFooter(),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -120,14 +182,16 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
             onPressed: () {
               HapticHelper.lightImpact();
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(
+                CupertinoPageRoute(
                   builder: (context) => const Screen18Dashboard(),
                 ),
                 (route) => false,
               );
             },
-            icon: Icon(Icons.close, 
-                color: isDark ? AppColors.darkTextPrimary : const Color(0xFF1F2937)),
+            icon: Icon(Icons.close,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : const Color(0xFF1F2937)),
           ),
           Expanded(
             child: Text(
@@ -136,7 +200,9 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : const Color(0xFF0F172A),
               ),
             ),
           ),
@@ -170,26 +236,44 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : const Color(0xFF64748B),
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            '$percentage%',
-            style: GoogleFonts.poppins(
-              fontSize: 48,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primary,
-            ),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: percentage.toDouble()),
+            duration: const Duration(milliseconds: 1500),
+            curve: Curves.easeOutCubic,
+            builder: (context, val, child) {
+              return Text(
+                '${val.toInt()}%',
+                style: GoogleFonts.poppins(
+                  fontSize: 48,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              );
+            },
           ),
           const SizedBox(height: 8),
-          Text(
-            '${widget.correctAnswers}/${widget.questions.length} Correct',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
-            ),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: widget.correctAnswers.toDouble()),
+            duration: const Duration(milliseconds: 1500),
+            curve: Curves.easeOutCubic,
+            builder: (context, val, child) {
+              return Text(
+                '${val.toInt()}/${widget.questions.length} Correct',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : const Color(0xFF64748B),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -254,21 +338,47 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
         children: [
           Icon(icon, color: color, size: 24),
           const SizedBox(height: 8),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
-            ),
-          ),
+          Builder(builder: (context) {
+            final intValue = int.tryParse(value);
+            if (intValue != null) {
+              return TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: intValue.toDouble()),
+                duration: const Duration(milliseconds: 1500),
+                curve: Curves.easeOutCubic,
+                builder: (context, val, child) {
+                  return Text(
+                    val.toInt().toString(),
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : const Color(0xFF0F172A),
+                    ),
+                  );
+                },
+              );
+            }
+            return Text(
+              value,
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : const Color(0xFF0F172A),
+              ),
+            );
+          }),
           const SizedBox(height: 4),
           Text(
             label,
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : const Color(0xFF64748B),
             ),
           ),
         ],
@@ -360,13 +470,33 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
             ],
           ),
           const SizedBox(height: 16),
-          Text(
-            _stripHtmlTags(question.text),
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: isDark ? AppColors.darkTextPrimary : const Color(0xFF1F2937),
-              height: 1.5,
+          MarkdownBody(
+            data: formatMarkdownContent(question.text),
+            styleSheet: MarkdownStyleSheet(
+              p: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : const Color(0xFF1F2937),
+                height: 1.5,
+              ),
+              strong: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : const Color(0xFF1F2937),
+                height: 1.5,
+              ),
+              em: GoogleFonts.poppins(
+                fontSize: 14,
+                fontStyle: FontStyle.italic,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : const Color(0xFF1F2937),
+                height: 1.5,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -407,7 +537,9 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? AppColors.darkTextPrimary : const Color(0xFF1F2937),
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : const Color(0xFF1F2937),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -417,7 +549,9 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: isDark ? AppColors.darkTextSecondary : const Color(0xFF374151),
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : const Color(0xFF374151),
                       ),
                     ),
                   ),
@@ -439,7 +573,8 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
             alignment: Alignment.centerRight,
             child: TextButton.icon(
               onPressed: () => _showAIExplanation(context, question.id),
-              icon: const Icon(Icons.auto_awesome, size: 16, color: Color(0xFF3B82F6)),
+              icon: const Icon(Icons.auto_awesome,
+                  size: 16, color: Color(0xFF3B82F6)),
               label: Text(
                 'Explain with AI',
                 style: GoogleFonts.poppins(
@@ -449,8 +584,10 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
                 ),
               ),
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
               ),
             ),
           ),
@@ -459,7 +596,9 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkCardBackground : const Color(0xFFF3F4F6),
+                color: isDark
+                    ? AppColors.darkCardBackground
+                    : const Color(0xFFF3F4F6),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -472,13 +611,33 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      _stripHtmlTags(question.explanation),
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                        color: isDark ? AppColors.darkTextSecondary : const Color(0xFF4B5563),
-                        height: 1.5,
+                    child: MarkdownBody(
+                      data: formatMarkdownContent(question.explanation),
+                      styleSheet: MarkdownStyleSheet(
+                        p: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : const Color(0xFF4B5563),
+                          height: 1.5,
+                        ),
+                        strong: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : const Color(0xFF1F2937),
+                          height: 1.5,
+                        ),
+                        em: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontStyle: FontStyle.italic,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : const Color(0xFF4B5563),
+                          height: 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -500,61 +659,40 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
     );
   }
 
-  String _stripHtmlTags(String text) {
-    return text
-        .replaceAll('<b>', '')
-        .replaceAll('</b>', '')
-        .replaceAll('<i>', '')
-        .replaceAll('</i>', '')
-        .replaceAll('\\n', '\n');
-  }
-
   Widget _buildFooter() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkBackground : Colors.white,
-        border: Border(
-          top: BorderSide(
-              color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF), 
-              width: 1),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -4),
-          ),
-        ],
+      decoration: const BoxDecoration(
+        color: Colors.transparent,
       ),
       child: SizedBox(
         width: double.infinity,
         height: 55,
-        child: ElevatedButton(
-          onPressed: () {
-            HapticHelper.lightImpact();
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (context) => const Screen18Dashboard(),
+        child: BouncingWrapper(
+          child: ElevatedButton(
+            onPressed: () {
+              HapticHelper.lightImpact();
+              Navigator.of(context).pushAndRemoveUntil(
+                CupertinoPageRoute(
+                  builder: (context) => const Screen18Dashboard(),
+                ),
+                (route) => false,
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(100),
               ),
-              (route) => false,
-            );
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              elevation: 0,
             ),
-            elevation: 0,
-          ),
-          child: Text(
-            'Back to Dashboard',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
+            child: Text(
+              'Back to Dashboard',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
             ),
           ),
         ),
@@ -574,7 +712,7 @@ class _AIExplanationSheet extends StatefulWidget {
 class _AIExplanationSheetState extends State<_AIExplanationSheet> {
   String _explanation = '';
   bool _isLoading = true;
-  StreamSubscription? _subscription;
+  bool _isDisposed = false;
 
   @override
   void initState() {
@@ -582,37 +720,42 @@ class _AIExplanationSheetState extends State<_AIExplanationSheet> {
     _startExplanation();
   }
 
-  void _startExplanation() {
-    _subscription = ApiService.aiExplainStream(widget.questionId).listen(
-      (chunk) {
-        if (mounted) {
-          setState(() {
-            _explanation += chunk;
+  Future<void> _startExplanation() async {
+    try {
+      final stream = ApiService.aiExplainStream(widget.questionId);
+
+      await for (final chunk in stream) {
+        if (_isDisposed) break;
+
+        setState(() {
+          _explanation += chunk;
+          if (_isLoading && chunk.isNotEmpty) {
             _isLoading = false;
-          });
-        }
-      },
-      onError: (e) {
-        if (mounted) {
-          setState(() {
-            _explanation = 'Error: Failed to fetch explanation. $e';
-            _isLoading = false;
-          });
-        }
-      },
-      onDone: () {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-          });
-        }
-      },
-    );
+          }
+        });
+      }
+
+      if (_isDisposed) return;
+
+      if (_isLoading) {
+        setState(() {
+          _explanation = 'No explanation received from AI.';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (_isDisposed) return;
+
+      setState(() {
+        _explanation = 'Error: Failed to fetch explanation. $e';
+        _isLoading = false;
+      });
+    }
   }
 
   @override
   void dispose() {
-    _subscription?.cancel();
+    _isDisposed = true;
     super.dispose();
   }
 
@@ -650,7 +793,8 @@ class _AIExplanationSheetState extends State<_AIExplanationSheet> {
                 ],
               ),
               IconButton(
-                icon: Icon(Icons.close, color: isDark ? Colors.white70 : Colors.black54),
+                icon: Icon(Icons.close,
+                    color: isDark ? Colors.white70 : Colors.black54),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -668,17 +812,33 @@ class _AIExplanationSheetState extends State<_AIExplanationSheet> {
                           const SizedBox(height: 16),
                           Text(
                             'AI is thinking...',
-                            style: GoogleFonts.poppins(color: isDark ? Colors.white70 : Colors.black54),
+                            style: GoogleFonts.poppins(
+                                color:
+                                    isDark ? Colors.white70 : Colors.black54),
                           ),
                         ],
                       ),
                     )
-                  : Text(
-                      _explanation,
-                      style: GoogleFonts.poppins(
-                        fontSize: 15,
-                        color: isDark ? Colors.white : Colors.black87,
-                        height: 1.6,
+                  : MarkdownBody(
+                      data: formatMarkdownContent(_explanation),
+                      styleSheet: MarkdownStyleSheet(
+                        p: GoogleFonts.poppins(
+                          fontSize: 15,
+                          color: isDark ? Colors.white : Colors.black87,
+                          height: 1.6,
+                        ),
+                        strong: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                          height: 1.6,
+                        ),
+                        em: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontStyle: FontStyle.italic,
+                          color: isDark ? Colors.white : Colors.black87,
+                          height: 1.6,
+                        ),
                       ),
                     ),
             ),

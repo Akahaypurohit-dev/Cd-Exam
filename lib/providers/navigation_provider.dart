@@ -12,3 +12,4 @@ final navigationProvider =
     StateNotifierProvider<NavigationNotifier, int>((ref) {
   return NavigationNotifier();
 });
+

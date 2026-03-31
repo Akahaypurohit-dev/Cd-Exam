@@ -1,15 +1,18 @@
+import 'package:flutter/cupertino.dart';
 import 'package:cd_exam/Screens/screen16_premium_plan.dart';
-import 'package:cd_exam/Screens/screen_quick_assessment.dart';
+import 'screen_cbt_assessment.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:animate_do/animate_do.dart';
 import '../widgets/common_header.dart';
-import '../widgets/error_illustration.dart';
 import '../utils/haptic_helper.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
+import '../widgets/custom_loading_overlay.dart';
+import '../utils/error_handler.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class ScreenQuizzes extends ConsumerStatefulWidget {
   const ScreenQuizzes({super.key});
@@ -33,7 +36,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
               onPremiumPressed: () {
                 HapticHelper.lightImpact();
                 Navigator.of(context).push(
-                  MaterialPageRoute(
+                  CupertinoPageRoute(
                     builder: (context) => const Screen16PremiumPlan(),
                   ),
                 );
@@ -47,8 +50,8 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                     'PMI CAPM',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
-                      color: Theme.of(context).brightness == Brightness.dark 
-                          ? AppColors.darkTextTertiary 
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.darkTextTertiary
                           : AppColors.textTertiary,
                     ),
                   ),
@@ -74,8 +77,8 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                         style: GoogleFonts.poppins(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Theme.of(context).brightness == Brightness.dark 
-                              ? AppColors.darkTextPrimary 
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.darkTextPrimary
                               : AppColors.textPrimary,
                         ),
                       ),
@@ -111,7 +114,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          CupertinoPageRoute(
                             builder: (context) => const Screen16PremiumPlan(),
                           ),
                         );
@@ -128,7 +131,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          CupertinoPageRoute(
                             builder: (context) => const Screen16PremiumPlan(),
                           ),
                         );
@@ -145,7 +148,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          CupertinoPageRoute(
                             builder: (context) => const Screen16PremiumPlan(),
                           ),
                         );
@@ -162,7 +165,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          CupertinoPageRoute(
                             builder: (context) => const Screen16PremiumPlan(),
                           ),
                         );
@@ -181,8 +184,8 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                         style: GoogleFonts.poppins(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Theme.of(context).brightness == Brightness.dark 
-                              ? AppColors.darkTextPrimary 
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.darkTextPrimary
                               : AppColors.textPrimary,
                         ),
                       ),
@@ -237,8 +240,8 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Theme.of(context).brightness == Brightness.dark 
-                  ? AppColors.darkTextPrimary 
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? AppColors.darkTextPrimary
                   : AppColors.textPrimary,
             ),
           ),
@@ -256,7 +259,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
     int index = 0,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return FadeInUp(
       duration: const Duration(milliseconds: 500),
       delay: Duration(milliseconds: 100 + (index * 50)),
@@ -291,7 +294,9 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : const Color(0xFF0F172A),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -300,7 +305,9 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
-                        color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : const Color(0xFF64748B),
                       ),
                     ),
                   ],
@@ -319,7 +326,8 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
     );
   }
 
-  Widget _buildCategoryCard(BuildContext context, String title, String subtitle, {int index = 0}) {
+  Widget _buildCategoryCard(BuildContext context, String title, String subtitle,
+      {int index = 0}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return FadeInUp(
@@ -348,7 +356,9 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkTextPrimary : const Color(0xFF0F172A),
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : const Color(0xFF0F172A),
                 height: 1.4,
               ),
             ),
@@ -358,7 +368,9 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : const Color(0xFF64748B),
               ),
             ),
           ],
@@ -376,13 +388,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
     }
 
     // Show loading dialog
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(),
-      ),
-    );
+    CustomLoadingOverlay.show(context, message: 'Setting up daily quiz...');
 
     try {
       // Start daily quiz
@@ -391,7 +397,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
           );
 
       // Close loading dialog
-      if (context.mounted) Navigator.pop(context);
+      if (context.mounted) CustomLoadingOverlay.hide(context);
 
       // Reset index for daily quiz
       ref.read(currentQuestionIndexProvider.notifier).state = 0;
@@ -400,14 +406,14 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
       if (context.mounted) {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => const ScreenQuickAssessment(),
+          CupertinoPageRoute(
+            builder: (context) => const ScreenCbtAssessment(title: 'Quizzes'),
           ),
         );
       }
     } catch (e) {
       // Close loading dialog
-      if (context.mounted) Navigator.pop(context);
+      if (context.mounted) CustomLoadingOverlay.hide(context);
       // Show error
       if (context.mounted) {
         _showError(context, 'Failed to start daily quiz: ${e.toString()}');
@@ -423,13 +429,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
     }
 
     // Show loading dialog
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(),
-      ),
-    );
+    CustomLoadingOverlay.show(context, message: 'Setting up quiz...');
 
     try {
       // Start quick quiz
@@ -439,7 +439,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
           );
 
       // Close loading dialog
-      if (context.mounted) Navigator.pop(context);
+      if (context.mounted) CustomLoadingOverlay.hide(context);
 
       // Reset index to 0 for new quiz
       ref.read(currentQuestionIndexProvider.notifier).state = 0;
@@ -448,14 +448,14 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
       if (context.mounted) {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => const ScreenQuickAssessment(),
+          CupertinoPageRoute(
+            builder: (context) => const ScreenCbtAssessment(title: 'Quizzes'),
           ),
         );
       }
     } catch (e) {
       // Close loading dialog
-      if (context.mounted) Navigator.pop(context);
+      if (context.mounted) CustomLoadingOverlay.hide(context);
       // Show error
       if (context.mounted) {
         _showError(context, ' Failed to start quiz: ${e.toString()}');
@@ -464,26 +464,6 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
   }
 
   void _showError(BuildContext context, String message) {
-    HapticHelper.mediumImpact();
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ErrorIllustration(
-                type: IllustrationType.error,
-                title: 'Error',
-                message: message,
-                onRetry: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    ErrorHandler.show(context, message);
   }
 }

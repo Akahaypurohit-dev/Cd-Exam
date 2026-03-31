@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -17,6 +18,7 @@ import 'screen16_premium_plan.dart';
 import 'screen_bookmarks.dart';
 import 'screen_ai_chat.dart';
 import '../utils/haptic_helper.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class ScreenDashboardHome extends ConsumerStatefulWidget {
   const ScreenDashboardHome({super.key});
@@ -51,11 +53,24 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
   Widget build(BuildContext context) {
     // Watch dailyFlashcardsProvider to force rebuild of dashboard when data arrives
     ref.watch(dailyFlashcardsProvider);
-    
+
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
+      backgroundColor: Colors.white,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0.0, 0.45, 1.0],
+            colors: [
+              AppColors.primaryLight,
+              Color(0xFFEFEEE9),
+              Colors.white,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
           children: [
             // Top Bar
             CommonHeader(
@@ -71,38 +86,47 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
               child: Row(
                 children: [
-                   FadeInDown(
+                  FadeInDown(
                     duration: const Duration(milliseconds: 600),
                     child: ref.watch(userExamMeProvider).when(
-                      data: (userExam) {
-                        if (userExam == null) return const SizedBox.shrink();
-                        
-                        // Try to find the exam name from the predefined list or context
-                        final examsAsync = ref.watch(examsProvider);
-                        final examName = examsAsync.when(
-                          data: (exams) => exams.firstWhere(
-                            (e) => e.id == userExam.examId,
-                            orElse: () => Exam(id: '', name: 'PMI CAPM', slug: '', isActive: true),
-                          ).name,
-                          loading: () => 'PMI CAPM',
-                          error: (_, __) => 'PMI CAPM',
-                        );
+                          data: (userExam) {
+                            if (userExam == null)
+                              return const SizedBox.shrink();
 
-                        return Text(
-                          examName.toUpperCase(),
-                          style: AppTextStyles.label.copyWith(
-                            fontSize: 14, 
-                            color: AppColors.textTertiary,
-                            letterSpacing: 1.2,
+                            // Try to find the exam name from the predefined list or context
+                            final examsAsync = ref.watch(examsProvider);
+                            final examName = examsAsync.when(
+                              data: (exams) => exams
+                                  .firstWhere(
+                                    (e) => e.id == userExam.examId,
+                                    orElse: () => Exam(
+                                        id: '',
+                                        name: 'PMI CAPM',
+                                        slug: '',
+                                        isActive: true),
+                                  )
+                                  .name,
+                              loading: () => 'PMI CAPM',
+                              error: (_, __) => 'PMI CAPM',
+                            );
+
+                            return Text(
+                              examName.toUpperCase(),
+                              style: AppTextStyles.label.copyWith(
+                                fontSize: 14,
+                                color: AppColors.textTertiary,
+                                letterSpacing: 1.2,
+                              ),
+                            );
+                          },
+                          loading: () =>
+                              const SkeletonLoader(height: 14, width: 80),
+                          error: (_, __) => Text(
+                            'PMI CAPM',
+                            style: AppTextStyles.label.copyWith(
+                                fontSize: 14, color: AppColors.textTertiary),
                           ),
-                        );
-                      },
-                      loading: () => const SkeletonLoader(height: 14, width: 80),
-                      error: (_, __) => Text(
-                        'PMI CAPM',
-                        style: AppTextStyles.label.copyWith(fontSize: 14, color: AppColors.textTertiary),
-                      ),
-                    ),
+                        ),
                   ),
                 ],
               ),
@@ -126,8 +150,8 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: FadeInUp(
                           duration: const Duration(milliseconds: 600),
-                          child: _buildPracticeProgressCard()
-                      ),
+                          delay: const Duration(milliseconds: 100),
+                          child: _buildPracticeProgressCard()),
                     ),
 
                     const SizedBox(height: 24),
@@ -138,38 +162,45 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                       child: Row(
                         children: [
                           Expanded(
-                            child: FadeInLeft(
-                              duration: const Duration(milliseconds: 600),
-                              child: GestureDetector(
-                                onTap: () {
-                                  HapticHelper.lightImpact();
-                                  // Navigate to Daily Quiz
-                                },
-                                child: _buildActionButton(
-                                  'Daily Quiz',
-                                  AppColors.primary,
-                                  Colors.white,
+                              child: FadeInLeft(
+                                duration: const Duration(milliseconds: 600),
+                                delay: const Duration(milliseconds: 200),
+                                child: BouncingWrapper(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    HapticHelper.lightImpact();
+                                    // Navigate to Daily Quiz
+                                  },
+                                  child: _buildActionButton(
+                                    'Daily Quiz',
+                                    AppColors.primary,
+                                    Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: FadeInRight(
-                              duration: const Duration(milliseconds: 600),
-                              child: GestureDetector(
-                                onTap: () {
-                                  HapticHelper.lightImpact();
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (context) => const ScreenAiChat(),
-                                    ),
-                                  );
-                                },
-                                child: _buildActionButton(
-                                  'AI Chat',
-                                  const Color(0xFF7C3AED),
-                                  Colors.white,
+                              child: FadeInRight(
+                                duration: const Duration(milliseconds: 600),
+                                delay: const Duration(milliseconds: 200),
+                                child: BouncingWrapper(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    HapticHelper.lightImpact();
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const ScreenAiChat(),
+                                      ),
+                                    );
+                                  },
+                                  child: _buildActionButton(
+                                    'AI Chat',
+                                    const Color(0xFF7C3AED),
+                                    Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
@@ -185,7 +216,7 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: FadeInLeft(
                         duration: const Duration(milliseconds: 600),
-                        delay: const Duration(milliseconds: 200),
+                        delay: const Duration(milliseconds: 300),
                         child: Text(
                           'Categories',
                           style: AppTextStyles.h3,
@@ -198,77 +229,92 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                     SizedBox(
                       height: 180,
                       child: ref.watch(userSubjectsProvider).when(
-                        data: (subjects) {
-                          if (subjects.isEmpty) {
-                            return Center(
-                              child: Text(
-                                'No subjects found',
-                                style: AppTextStyles.bodySmall,
-                              ),
-                            );
-                          }
-                          
-                          // Merge with accuracy stats from dashboardStats if available
-                          final dashboardStats = ref.watch(dashboardStatsProvider).asData?.value;
-                          final performanceMap = {
-                            for (var p in dashboardStats?.subjectPerformance ?? [])
-                              p.subject: p.accuracy / 100
-                          };
-
-                          return NotificationListener<ScrollNotification>(
-                            onNotification: (notification) {
-                              if (notification is ScrollUpdateNotification) {
-                                setState(() {});
-                              }
-                              return false;
-                            },
-                            child: ListView.builder(
-                              controller: _categoryScrollController,
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              padding: const EdgeInsets.symmetric(horizontal: 20),
-                              itemCount: subjects.length,
-                              itemBuilder: (context, index) {
-                                final subject = subjects[index];
-                                final accuracy = performanceMap[subject.slug] ?? 
-                                               performanceMap[subject.name] ?? 0.0;
-                                
-                                return FadeInRight(
-                                  duration: const Duration(milliseconds: 500),
-                                  delay: Duration(milliseconds: 100 * (index + 1)),
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      HapticHelper.lightImpact();
-                                      // TODO: Navigate to subject-specific CBT or Stats
-                                    },
-                                    child: _buildCategoryCard(
-                                      subject.name,
-                                      index == 0 ? AppColors.primaryLight : AppColors.cardBackground,
-                                      accuracy,
-                                    ),
+                            data: (subjects) {
+                              if (subjects.isEmpty) {
+                                return Center(
+                                  child: Text(
+                                    'No subjects found',
+                                    style: AppTextStyles.bodySmall,
                                   ),
                                 );
-                              },
+                              }
+
+                              // Merge with accuracy stats from dashboardStats if available
+                              final dashboardStats = ref
+                                  .watch(dashboardStatsProvider)
+                                  .asData
+                                  ?.value;
+                              final performanceMap = {
+                                for (var p
+                                    in dashboardStats?.subjectPerformance ?? [])
+                                  p.subject: p.accuracy / 100
+                              };
+
+                              return NotificationListener<ScrollNotification>(
+                                onNotification: (notification) {
+                                  if (notification
+                                      is ScrollUpdateNotification) {
+                                    setState(() {});
+                                  }
+                                  return false;
+                                },
+                                child: ListView.builder(
+                                  controller: _categoryScrollController,
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const BouncingScrollPhysics(),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 20),
+                                  itemCount: subjects.length,
+                                  itemBuilder: (context, index) {
+                                    final subject = subjects[index];
+                                    final accuracy =
+                                        performanceMap[subject.slug] ??
+                                            performanceMap[subject.name] ??
+                                            0.0;
+
+                                    return FadeInRight(
+                                      duration:
+                                          const Duration(milliseconds: 600),
+                                      delay: Duration(
+                                          milliseconds: 100 * (index + 1) + 300),
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          HapticHelper.lightImpact();
+                                          // TODO: Navigate to subject-specific CBT or Stats
+                                        },
+                                        child: _buildCategoryCard(
+                                          subject.name,
+                                          index == 0
+                                              ? AppColors.primaryLight
+                                              : AppColors.cardBackground,
+                                          accuracy,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                            loading: () => ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 20),
+                              itemCount: 3,
+                              itemBuilder: (context, index) => Container(
+                                width: 160.w,
+                                margin: const EdgeInsets.only(right: 16),
+                                child:
+                                    SkeletonLoader(height: 180, width: 160.w),
+                              ),
                             ),
-                          );
-                        },
-                        loading: () => ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          itemCount: 3,
-                          itemBuilder: (context, index) => Container(
-                            width: 160.w,
-                            margin: const EdgeInsets.only(right: 16),
-                            child: SkeletonLoader(height: 180, width: 160.w),
+                            error: (error, stack) => Center(
+                              child: Text(
+                                'Failed to load subjects',
+                                style: AppTextStyles.bodySmall
+                                    .copyWith(color: AppColors.accentRed),
+                              ),
+                            ),
                           ),
-                        ),
-                        error: (error, stack) => Center(
-                          child: Text(
-                            'Failed to load subjects',
-                            style: AppTextStyles.bodySmall.copyWith(color: AppColors.accentRed),
-                          ),
-                        ),
-                      ),
                     ),
 
                     const SizedBox(height: 8),
@@ -321,8 +367,8 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: FadeInLeft(
-                         duration: const Duration(milliseconds: 600),
-                        delay: const Duration(milliseconds: 300),
+                        duration: const Duration(milliseconds: 600),
+                        delay: const Duration(milliseconds: 400),
                         child: Text(
                           'Your Quizzes',
                           style: AppTextStyles.h3,
@@ -337,52 +383,56 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                       child: Column(
                         children: [
                           FadeInUp(
-                            duration: const Duration(milliseconds: 500),
-                            delay: const Duration(milliseconds: 400),
-                            child: GestureDetector(
-                              onTap: () {
-                                HapticHelper.lightImpact();
-                                // Navigate to 10 Quick Questions
-                              },
-                              child: _buildQuizItem(
-                                '10 Quick Questions',
-                                '10 random questions',
-                                Icons.timer_outlined,
-                                const Color(
-                                    0xFFBFDBFE), // Custom light blue specific to this item
-                              ),
-                            ),
-                          ),
-                          FadeInUp(
-                             duration: const Duration(milliseconds: 500),
+                            duration: const Duration(milliseconds: 600),
                             delay: const Duration(milliseconds: 500),
-                            child: GestureDetector(
-                              onTap: () {
-                                HapticHelper.lightImpact();
-                                // Navigate to Missed Questions
-                              },
-                              child: _buildQuizItem(
-                                'Missed Questions',
-                                '15 missed questions',
-                                Icons.close,
-                                AppColors.border,
+                            child: BouncingWrapper(
+                              child: GestureDetector(
+                                onTap: () {
+                                  HapticHelper.lightImpact();
+                                  // Navigate to 10 Quick Questions
+                                },
+                                child: _buildQuizItem(
+                                  '10 Quick Questions',
+                                  '10 random questions',
+                                  Icons.timer_outlined,
+                                  const Color(0xFFBFDBFE),
+                                ),
                               ),
                             ),
                           ),
                           FadeInUp(
-                            duration: const Duration(milliseconds: 500),
+                            duration: const Duration(milliseconds: 600),
                             delay: const Duration(milliseconds: 600),
-                            child: GestureDetector(
-                              onTap: () {
-                                HapticHelper.lightImpact();
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        const ScreenBookmarks(),
-                                  ),
-                                );
-                              },
+                            child: BouncingWrapper(
+                              child: GestureDetector(
+                                onTap: () {
+                                  HapticHelper.lightImpact();
+                                  // Navigate to Missed Questions
+                                },
+                                child: _buildQuizItem(
+                                  'Missed Questions',
+                                  '15 missed questions',
+                                  Icons.close,
+                                  AppColors.border,
+                                ),
+                              ),
+                            ),
+                          ),
+                          FadeInUp(
+                            duration: const Duration(milliseconds: 600),
+                            delay: const Duration(milliseconds: 700),
+                            child: BouncingWrapper(
+                              child: GestureDetector(
+                                onTap: () {
+                                  HapticHelper.lightImpact();
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const ScreenBookmarks(),
+                                    ),
+                                  );
+                                },
                                 child: Hero(
                                   tag: 'bookmarks_card',
                                   child: Material(
@@ -397,48 +447,53 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                                 ),
                               ),
                             ),
+                          ),
                           FadeInUp(
-                            duration: const Duration(milliseconds: 500),
-                            delay: const Duration(milliseconds: 700),
-                            child: GestureDetector(
-                              onTap: () {
-                                HapticHelper.lightImpact();
-                                // Start CBT Exam Simulation
-                                final examId = ref.read(currentExamIdProvider);
-                                if (examId != null) {
-                                  ref
-                                      .read(quizSessionProvider.notifier)
-                                      .startQuiz(
-                                        examId: examId,
-                                        questionCount: 50,
-                                      )
-                                      .then((_) {
-                                    if (mounted) {
-                                      // Reset index for new simulation
-                                      ref.read(currentQuestionIndexProvider.notifier).state = 0;
-                                      
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const ScreenCbtAssessment(),
-                                        ),
-                                      );
-                                    }
-                                  });
-                                } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content:
-                                            Text('Please select an exam first')),
-                                  );
-                                }
-                              },
-                              child: _buildQuizItem(
-                                'Exam Simulation',
-                                '50 questions, 1/4 Exam',
-                                Icons.assignment_outlined,
-                                const Color(0xFFBFDBFE),
+                            duration: const Duration(milliseconds: 600),
+                            delay: const Duration(milliseconds: 800),
+                            child: BouncingWrapper(
+                              child: GestureDetector(
+                                onTap: () {
+                                  HapticHelper.lightImpact();
+                                  // Start CBT Exam Simulation
+                                  final examId = ref.read(currentExamIdProvider);
+                                  if (examId != null) {
+                                    ref
+                                        .read(quizSessionProvider.notifier)
+                                        .startQuiz(
+                                          examId: examId,
+                                          questionCount: 50,
+                                        )
+                                        .then((_) {
+                                      if (mounted) {
+                                        ref
+                                            .read(currentQuestionIndexProvider
+                                                .notifier)
+                                            .state = 0;
+
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                const ScreenCbtAssessment(),
+                                          ),
+                                        );
+                                      }
+                                    });
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                          content: Text(
+                                              'Please select an exam first')),
+                                    );
+                                  }
+                                },
+                                child: _buildQuizItem(
+                                  'Exam Simulation',
+                                  '50 questions, 1/4 Exam',
+                                  Icons.assignment_outlined,
+                                  const Color(0xFFBFDBFE),
+                                ),
                               ),
                             ),
                           ),
@@ -450,6 +505,7 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
               ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -591,7 +647,8 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: List.generate(
                       7,
-                      (index) => SkeletonLoader(width: 24.w, height: 24.w, borderRadius: 12),
+                      (index) => SkeletonLoader(
+                          width: 24.w, height: 24.w, borderRadius: 12),
                     ),
                   ),
                 ],
@@ -644,16 +701,17 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
 
     for (int i = 0; i < 7; i++) {
       final currentDayDate = startOfWeek.add(Duration(days: i));
-      final dateStr = '${currentDayDate.year}-${currentDayDate.month.toString().padLeft(2, '0')}-${currentDayDate.day.toString().padLeft(2, '0')}';
+      final dateStr =
+          '${currentDayDate.year}-${currentDayDate.month.toString().padLeft(2, '0')}-${currentDayDate.day.toString().padLeft(2, '0')}';
 
       // Check if this date has activity in the last30Days list from backend
-      final hasActivity = streak.last30Days.any((d) => d.date.startsWith(dateStr));
+      final hasActivity =
+          streak.last30Days.any((d) => d.date.startsWith(dateStr));
       final isToday = currentDayDate.year == now.year &&
           currentDayDate.month == now.month &&
           currentDayDate.day == now.day;
 
-      circles.add(
-          _buildDayCircle(weekDays[i], hasActivity, isRed: isToday));
+      circles.add(_buildDayCircle(weekDays[i], hasActivity, isRed: isToday));
     }
     return circles;
   }
@@ -716,7 +774,7 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
     return GestureDetector(
       onTap: () {
         if (text == 'Daily Quiz') {
-          // Handle Daily Quiz logic if needed, 
+          // Handle Daily Quiz logic if needed,
           // though it might be handled in the main widget onTap
         } else if (text == 'AI Chat') {
           Navigator.push(

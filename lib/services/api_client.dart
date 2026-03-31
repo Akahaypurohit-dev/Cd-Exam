@@ -21,3 +21,4 @@ class ApiClient {
 
   // Add more methods corresponding to API endpoints
 }
+

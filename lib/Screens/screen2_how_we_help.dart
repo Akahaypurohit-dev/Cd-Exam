@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../config/app_text_styles.dart';
@@ -32,7 +33,7 @@ class _Screen2HowWeHelpState extends State<Screen2HowWeHelp> {
     } else {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const Screen5UnlockFeatures()),
+        CupertinoPageRoute(builder: (_) => const Screen5UnlockFeatures()),
       );
     }
   }
@@ -42,7 +43,8 @@ class _Screen2HowWeHelpState extends State<Screen2HowWeHelp> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(
+            0xFFF3F3EE), // Unifies PageView backgrounds to match S12/p1
         body: Stack(
           children: [
             // Background Gradient
@@ -54,7 +56,7 @@ class _Screen2HowWeHelpState extends State<Screen2HowWeHelp> {
                   stops: [0.0, 0.3],
                   colors: [
                     AppColors.primaryLight, // Very light blue at top
-                    Colors.white,
+                    Color(0xFFF3F3EE),
                   ],
                 ),
               ),

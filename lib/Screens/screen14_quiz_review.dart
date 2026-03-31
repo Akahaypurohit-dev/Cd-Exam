@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 // import 'package:flutter/material.dart';
 // import 'package:google_fonts/google_fonts.dart';
 
@@ -108,7 +109,7 @@
 //               _buildTabContent(),
 
 //               const SizedBox(height: 32),
-              
+
 //               // Next Button
 //               SizedBox(
 //                 width: double.infinity,
@@ -276,7 +277,7 @@
 //         ),
 //       );
 //     }
-    
+
 //     // For 'Incorrect', 'All', 'Correct' (mocking Incorrect content as per image 2)
 //     if (_selectedTab == 'Incorrect' || _selectedTab == 'All') {
 //       return Column(
@@ -342,7 +343,7 @@
 //             ),
 //           ),
 //           const SizedBox(height: 16),
-          
+
 //           if (!isPartial)
 //             ...options.map((opt) {
 //               Color textColor = Colors.white;
@@ -526,10 +527,11 @@ class _Screen14QuizReviewState extends State<Screen14QuizReview>
                 height: 56,
                 child: ElevatedButton(
                   onPressed: () {
-                     Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const Screen15GeneratingPlan()),
-                     );
+                    Navigator.push(
+                      context,
+                      CupertinoPageRoute(
+                          builder: (_) => const Screen15GeneratingPlan()),
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1E88E5),

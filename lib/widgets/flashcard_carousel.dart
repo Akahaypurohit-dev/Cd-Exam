@@ -328,3 +328,4 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
     );
   }
 }
+

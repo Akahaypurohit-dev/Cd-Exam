@@ -23,3 +23,4 @@ class QuizAnswer {
     this.isDefault = false,
   });
 }
+

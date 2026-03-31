@@ -778,7 +778,13 @@ class ApiService {
           'message': message,
           if (sessionId != null) 'sessionId': sessionId,
         },
-        options: dio.Options(responseType: dio.ResponseType.stream),
+        options: dio.Options(
+          responseType: dio.ResponseType.stream,
+          headers: {
+            'Accept': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+          },
+        ),
       );
 
       if (response.data == null) return;
@@ -817,25 +823,49 @@ class ApiService {
       final response = await _client.dio.post<dio.ResponseBody>(
         ApiEndpoints.aiExplainStream,
         data: {'questionId': questionId},
-        options: dio.Options(responseType: dio.ResponseType.stream),
+        options: dio.Options(
+          responseType: dio.ResponseType.stream,
+          headers: {
+            'Accept': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+          },
+        ),
       );
 
-      if (response.data == null) return;
+      if (response.data == null) {
+        debugPrint('⚠️ AI Stream response data is null');
+        return;
+      }
 
+      debugPrint('🟢 AI Explain stream connected (200 OK)');
+      
       final stream = response.data!.stream
           .cast<List<int>>()
+          .map((bytes) {
+            debugPrint('📡 Stream bytes: ${bytes.length}');
+            return bytes;
+          })
           .transform(utf8.decoder)
+          .map((text) {
+            debugPrint('🔤 Stream utf8 decoded: $text');
+            return text;
+          })
           .transform(const LineSplitter());
 
+      bool yieldedAnything = false;
+
       await for (final line in stream) {
+        debugPrint('📄 Stream line: $line');
         if (line.trim().isEmpty) continue;
         if (line.startsWith('data: ')) {
           final jsonStr = line.substring(6);
           try {
             final data = json.decode(jsonStr);
             if (data['chunk'] != null) {
+              yieldedAnything = true;
               yield data['chunk'] as String;
             } else if (data['done'] == true) {
+              debugPrint('🛑 AI Stream done');
               return;
             }
           } catch (e) {
@@ -843,9 +873,14 @@ class ApiService {
           }
         }
       }
+
+      if (!yieldedAnything) {
+        debugPrint('⚠️ Stream completely finished but yielded NO valid chunks.');
+      }
     } catch (e) {
       debugPrint('❌ AI Explain Stream error: $e');
       yield 'Error: Failed to fetch AI explanation.';
     }
   }
 }
+

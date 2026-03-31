@@ -6,6 +6,7 @@ import '../config/app_text_styles.dart';
 import '../services/auth_service.dart';
 import '../utils/haptic_helper.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
@@ -26,7 +27,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   Future<void> _startBackgroundAuth() async {
     try {
-      debugPrint('👤 WelcomeScreen loaded. Eagerly starting Anonymous Sign-In...');
+      debugPrint(
+          '👤 WelcomeScreen loaded. Eagerly starting Anonymous Sign-In...');
       // Eagerly sign in without awaiting navigation.
       await AuthService.signInAnonymously();
     } catch (e) {
@@ -65,9 +67,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: [0.0, 0.4],
+                  stops: [0.0, 0.45, 1.0],
                   colors: [
-                    AppColors.primaryLight, // Very light blue at top
+                    AppColors.primaryLight,
+                    Color(0xFFEFEEE9), // Matches S11.png background
                     Colors.white,
                   ],
                 ),
@@ -76,154 +79,114 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             SafeArea(
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24.w),
-                child: LayoutBuilder(builder: (context, constraints) {
-                  return SingleChildScrollView(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight,
+                child: Column(
+                  children: [
+                    SizedBox(height: 20.h),
+                    // Logo: Edushift
+                    Text(
+                      'Edushift',
+                      style: AppTextStyles.h1.copyWith(
+                        fontSize: 40.sp, // Made larger
+                        fontWeight: FontWeight.w900, // Black/Heavy weight
+                        color: AppColors.accentOrange,
+                        letterSpacing: -0.5,
                       ),
-                      child: IntrinsicHeight(
-                        child: Column(
-                          children: [
-                            SizedBox(height: 20.h),
-                            // Logo: prepia
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'prep',
-                                  style: AppTextStyles.h1.copyWith(
-                                    fontSize: 32.sp,
-                                    color: AppColors.primaryDark,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    // Custom 'i' dot
-                                    Container(
-                                      width: 6.w,
-                                      height: 6.w,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.primary,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2.h), // Spacing between dot and stick
-                                    Text(
-                                      'ı', // Stick of 'i' (dotless i)
-                                      style: AppTextStyles.h1.copyWith(
-                                        fontSize: 32.sp,
-                                        color: AppColors.primaryDark,
-                                        letterSpacing: -0.5,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Text(
-                                  'a',
-                                  style: AppTextStyles.h1.copyWith(
-                                    fontSize: 32.sp,
-                                    color: AppColors.primaryDark,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
-                              ],
-                            ),
+                    ),
 
-                            const Spacer(flex: 2),
-
-                            // Icon: Person + Gear
-                            SizedBox(
-                              width: 150.w,
-                              height: 150.w,
-                              child: Stack(
-                                children: [
-                                  Align(
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.person,
-                                      size: 140.w,
-                                      color: AppColors.primaryDark,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 0,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.white, // Matches background
-                                        borderRadius: BorderRadius.circular(40.r),
-                                      ),
-                                      padding: EdgeInsets.all(4.w),
-                                      child: Icon(
-                                        Icons.settings,
-                                        size: 60.w,
-                                        color: AppColors.primaryDark,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const Spacer(flex: 1),
-
-                            // Title
-                            Text(
-                              'PMI CAPM Exam Prep',
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.h1.copyWith(
-                                color: AppColors.primaryDark,
-                                fontSize: 24.sp,
-                              ),
-                            ),
-
-                            SizedBox(height: 16.h),
-
-                            // Subtitle
-                            Text(
-                              "Your journey to acing the PMI CAPM exam starts here. Let's get you set up for success!",
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
-                                fontSize: 14.sp,
-                                height: 1.5,
-                              ),
-                            ),
-
-                            const Spacer(flex: 2),
-
-                            // Options
-                            SizedBox(
-                              width: double.infinity,
-                              height: 56.h,
-                              child: ElevatedButton(
-                                onPressed: _handleGetStarted,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16.r),
-                                  ),
-                                ),
-                                child: Text(
-                                  'Get Started',
-                                  style: AppTextStyles.button.copyWith(fontSize: 16.sp),
-                                ),
-                              ),
-                            ),
-
-                            SizedBox(height: 40.h),
-                          ],
+                    // Centered and Expanded Image
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24.h),
+                          child: Image.asset(
+                            'assets/images/G2.png',
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                          ),
                         ),
                       ),
                     ),
-                  );
-                }),
+
+                    // Title
+                    Text(
+                      'PMI CAPM Exam Prep',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.h1.copyWith(
+                        color: AppColors.primaryDark,
+                        fontSize: 28.sp,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+
+                    SizedBox(height: 16.h),
+
+                    // Subtitle
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w),
+                      child: Text(
+                        "Your journey to acing the PMI CAPM exam starts here. Let's get you set up for success!",
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 16.sp,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+
+                    SizedBox(height: 48.h),
+
+                    // Options
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56.h,
+                      child: BouncingWrapper(
+                        child: ElevatedButton(
+                          onPressed: _handleGetStarted,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: EdgeInsets.zero, // Removed default padding to fix bottom alignment cut-off
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(100.r),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Spacer(), // Flex 1 to evenly balance the right Expanded
+                              Text(
+                                'Get Started',
+                                style: AppTextStyles.button.copyWith(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(right: 24.w),
+                                    child: Text(
+                                      '✦',
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.9),
+                                        fontSize: 24.sp, // Scaled down slightly for vertical harmony
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    SizedBox(height: 40.h),
+                  ],
+                ),
               ),
             ),
           ],

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,7 @@ import 'screen_cbt_assessment.dart';
 import 'screen_dashboard_home.dart';
 import '../services/storage_service.dart';
 import '../providers/exam_provider.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class Screen6AssessmentWelcome extends ConsumerStatefulWidget {
   const Screen6AssessmentWelcome({super.key});
@@ -45,14 +47,15 @@ class _Screen6AssessmentWelcomeState
     });
 
     try {
-      debugPrint('👤 Tapped Sign in with Google on AssessmentWelcome. Performing Google Sign-In...');
+      debugPrint(
+          '👤 Tapped Sign in with Google on AssessmentWelcome. Performing Google Sign-In...');
       final userCredential = await AuthService.signInWithGoogle();
 
       if (userCredential != null && mounted) {
         setState(() {
           _isSigningIn = false;
         });
-        
+
         // Show success feedback and auto-navigate
         await _showSuccessDialog();
         if (mounted) {
@@ -169,22 +172,23 @@ class _Screen6AssessmentWelcomeState
       if (examId != null) {
         try {
           // Check if already taken using the assessment completion API which is the source of truth
-          final isCompleted = await ref.read(assessmentCompletionProvider.future);
+          final isCompleted =
+              await ref.read(assessmentCompletionProvider.future);
           if (isCompleted) {
-             await StorageService.setOnboardingComplete();
-             if (mounted) {
-               Navigator.pushReplacement(
-                 context,
-                 MaterialPageRoute(builder: (context) => const ScreenDashboardHome()),
-               );
-             }
-             return;
+            await StorageService.setOnboardingComplete();
+            if (mounted) {
+              Navigator.pushReplacement(
+                context,
+                CupertinoPageRoute(
+                    builder: (context) => const ScreenDashboardHome()),
+              );
+            }
+            return;
           }
 
           // Initialize quiz session directly via provider
-          await ref
-              .read(quizSessionProvider.notifier)
-              .startQuiz(examId: examId, templateId: '69ab8b4165c494ac914a2c39');
+          await ref.read(quizSessionProvider.notifier).startQuiz(
+              examId: examId, templateId: '69ab8b4165c494ac914a2c39');
         } catch (e) {
           debugPrint('❌ Start quiz failed: $e');
         }
@@ -193,7 +197,7 @@ class _Screen6AssessmentWelcomeState
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const ScreenCbtAssessment()),
+          CupertinoPageRoute(builder: (context) => const ScreenCbtAssessment()),
         );
       }
     }
@@ -239,131 +243,160 @@ class _Screen6AssessmentWelcomeState
       canPop: false,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              // Header Row: Progress Bar only (Back Button REMOVED)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Row(
-                  children: [
-                    // const SizedBox(width: 44), // Placeholder if we wanted to balance center, but likely not needed
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          return Stack(
-                            children: [
-                              // Background Line
-                              Container(
-                                height: 8,
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryLight,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                              // Foreground Progress Line
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 500),
-                                curve: Curves.easeInOut,
-                                height: 8,
-                                width: constraints.maxWidth * _progressValue,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                    // Only show Skip on Exam Date (2) and Quiz Intro (8) - logic preserved from original
-                    if (_currentPage == 2 || _currentPage == 8)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 16.0),
-                        child: GestureDetector(
-                          onTap: () {
-                            if (_currentPage == 8) {
-                              // Navigate to generating plan screen from quiz intro
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const Screen14GeneratingPlan(),
-                                ),
-                              );
-                            } else {
-                              // For other pages (like exam date), just go to next page
-                              _nextPage();
-                            }
-                          },
-                          child: Text(
-                            'Skip',
-                            style: AppTextStyles.button.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-
-              Expanded(
-                child: PageView(
-                  controller: _pageController,
-                  physics: const NeverScrollableScrollPhysics(), // Prevent backward swiping
-                  onPageChanged: (index) {
-                    setState(() {
-                      _currentPage = index;
-                    });
-                  },
-                  children: [
-                    _buildWelcomeContent(authState),
-                    const Screen7SelfAssessment(),
-                    const ScreenDailyGoal(),
-                    const Screen8ScoreGoal(),
-                    const Screen9PracticeSchedule(),
-                    const Screen10EnableNotifications(),
-                    const Screen11TrackAcrossApps(),
-                    const Screen12FocusAreas(),
-                    const Screen13QuizIntro(),
-                    // Future screens will go here
-                  ],
-                ),
-              ),
-
-              // Shared Next Button (Fixed at bottom)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: _isNextEnabled(settingsState) ? _nextPage : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
-                      disabledForegroundColor: Colors.white.withOpacity(0.5),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Text(
-                      _currentPage == 8 ? 'Start Assessment' : 'Next',
-                      style: AppTextStyles.button,
-                    ),
+        body: Stack(
+          children: [
+            AnimatedOpacity(
+              opacity: _currentPage == 8 ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 300),
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.0, 0.45, 1.0],
+                    colors: [
+                      AppColors.primaryLight,
+                      Color(0xFFEFEEE9),
+                      Colors.white,
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 40),
-            ],
-          ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  const SizedBox(height: 16),
+                  // Header Row: Progress Bar only (Back Button REMOVED)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Row(
+                      children: [
+                        // const SizedBox(width: 44), // Placeholder if we wanted to balance center, but likely not needed
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              return Stack(
+                                children: [
+                                  // Background Line
+                                  Container(
+                                    height: 8,
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryLight,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                  // Foreground Progress Line
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 500),
+                                    curve: Curves.easeInOut,
+                                    height: 8,
+                                    width:
+                                        constraints.maxWidth * _progressValue,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                        // Only show Skip on Exam Date (2) and Quiz Intro (8) - logic preserved from original
+                        if (_currentPage == 2 || _currentPage == 8)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 16.0),
+                            child: GestureDetector(
+                              onTap: () {
+                                if (_currentPage == 8) {
+                                  // Navigate to generating plan screen from quiz intro
+                                  Navigator.push(
+                                    context,
+                                    CupertinoPageRoute(
+                                      builder: (context) =>
+                                          const Screen14GeneratingPlan(),
+                                    ),
+                                  );
+                                } else {
+                                  // For other pages (like exam date), just go to next page
+                                  _nextPage();
+                                }
+                              },
+                              child: Text(
+                                'Skip',
+                                style: AppTextStyles.button.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  Expanded(
+                    child: PageView(
+                      controller: _pageController,
+                      physics:
+                          const NeverScrollableScrollPhysics(), // Prevent backward swiping
+                      onPageChanged: (index) {
+                        setState(() {
+                          _currentPage = index;
+                        });
+                      },
+                      children: [
+                        _buildWelcomeContent(authState),
+                        const Screen7SelfAssessment(),
+                        const ScreenDailyGoal(),
+                        const Screen8ScoreGoal(),
+                        const Screen9PracticeSchedule(),
+                        const Screen10EnableNotifications(),
+                        const Screen11TrackAcrossApps(),
+                        const Screen12FocusAreas(),
+                        const Screen13QuizIntro(),
+                        // Future screens will go here
+                      ],
+                    ),
+                  ),
+
+                  // Shared Next Button (Fixed at bottom)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    child: BouncingWrapper(
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton(
+                          onPressed:
+                              _isNextEnabled(settingsState) ? _nextPage : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor:
+                                AppColors.primary.withOpacity(0.5),
+                            disabledForegroundColor:
+                                Colors.white.withOpacity(0.5),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: Text(
+                            _currentPage == 8 ? 'Start Assessment' : 'Next',
+                            style: AppTextStyles.button,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -381,7 +414,7 @@ class _Screen6AssessmentWelcomeState
           textBaseline: TextBaseline.alphabetic,
           children: [
             Text(
-              'p',
+              'E',
               style: AppTextStyles.h1.copyWith(
                 fontSize: 80,
                 color: AppColors.primaryDark,
@@ -403,7 +436,7 @@ class _Screen6AssessmentWelcomeState
 
         // Title
         Text(
-          'Welcome to Prepia',
+          'Welcome to Edushift',
           style: AppTextStyles.h1.copyWith(
             color: AppColors.primaryDark,
           ),
@@ -447,47 +480,49 @@ class _Screen6AssessmentWelcomeState
                             child: CircularProgressIndicator(),
                           ),
                         )
-                      : SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: OutlinedButton.icon(
-                            onPressed: _handleGoogleSignIn,
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(
-                                color: AppColors.border,
-                                width: 1.5,
+                      : BouncingWrapper(
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              onPressed: _handleGoogleSignIn,
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(
+                                  color: AppColors.border,
+                                  width: 1.5,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                backgroundColor: Colors.white,
+                                foregroundColor: AppColors.textPrimary,
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                              icon: Image.asset(
+                                'assets/images/google.png',
+                                height: 20,
+                                width: 20,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withOpacity(0.1),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.g_mobiledata_rounded,
+                                      color: AppColors.primary,
+                                      size: 16,
+                                    ),
+                                  );
+                                },
                               ),
-                              backgroundColor: Colors.white,
-                              foregroundColor: AppColors.textPrimary,
-                            ),
-                            icon: Image.asset(
-                              'assets/images/google.png',
-                              height: 20,
-                              width: 20,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  width: 20,
-                                  height: 20,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary.withOpacity(0.1),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.g_mobiledata_rounded,
-                                    color: AppColors.primary,
-                                    size: 16,
-                                  ),
-                                );
-                              },
-                            ),
-                            label: Text(
-                              'Sign in with Google',
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                              label: Text(
+                                'Sign in with Google',
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                             ),
                           ),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,8 @@ import '../widgets/skeleton_loader.dart';
 import '../utils/haptic_helper.dart';
 import 'screen_quiz_review.dart';
 import 'screen18_dashboard.dart';
+import '../utils/error_handler.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class ScreenQuickAssessment extends ConsumerStatefulWidget {
   const ScreenQuickAssessment({super.key});
@@ -162,7 +165,7 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
       );
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => Screen18Dashboard()),
+        CupertinoPageRoute(builder: (_) => Screen18Dashboard()),
         (route) => false,
       );
       return;
@@ -176,7 +179,7 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
+      CupertinoPageRoute(
         builder: (context) => ScreenQuizReview(
           totalTime: totalTime,
           correctAnswers: correctCount,
@@ -242,40 +245,7 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
   }
 
   void _showError(String message) {
-    HapticHelper.mediumImpact();
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ErrorIllustration(
-                type: IllustrationType.error,
-                title: 'Operation Failed',
-                message: message,
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child:
-                      const Text('OK', style: TextStyle(color: Colors.white)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    ErrorHandler.show(context, message, title: 'Operation Failed');
   }
 
   @override
@@ -593,33 +563,35 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
       child: Row(
         children: [
           Expanded(
-            child: ElevatedButton(
-              onPressed: () {
-                if (_isAnswered) {
-                  HapticHelper.lightImpact();
-                  _nextQuestion();
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                disabledBackgroundColor:
-                    isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            child: BouncingWrapper(
+              child: ElevatedButton(
+                onPressed: () {
+                  if (_isAnswered) {
+                    HapticHelper.lightImpact();
+                    _nextQuestion();
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  disabledBackgroundColor:
+                      isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: _isAnswered ? 4 : 0,
                 ),
-                elevation: _isAnswered ? 4 : 0,
-              ),
-              child: Text(
-                'Next',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: _isAnswered
-                      ? Colors.white
-                      : (isDark
-                          ? AppColors.darkTextTertiary
-                          : const Color(0xFF94A3B8)),
+                child: Text(
+                  'Next',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: _isAnswered
+                        ? Colors.white
+                        : (isDark
+                            ? AppColors.darkTextTertiary
+                            : const Color(0xFF94A3B8)),
+                  ),
                 ),
               ),
             ),

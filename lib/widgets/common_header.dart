@@ -16,7 +16,7 @@ class CommonHeader extends StatelessWidget {
       child: Row(
         children: [
           Text(
-            'prepia',
+            'Edushift',
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -66,3 +66,4 @@ class CommonHeader extends StatelessWidget {
     );
   }
 }
+

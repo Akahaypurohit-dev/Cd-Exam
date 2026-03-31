@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,6 +15,9 @@ import 'screen16_premium_plan.dart';
 import 'screen_quiz_review.dart' as review;
 import '../services/api/api_service.dart';
 import '../models/quiz_session_model.dart';
+import '../widgets/save_progress_dialog.dart';
+import '../providers/auth_provider.dart';
+import '../widgets/custom_loading_overlay.dart';
 
 class ScreenResults extends ConsumerStatefulWidget {
   const ScreenResults({super.key});
@@ -63,13 +67,19 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
               onPremiumPressed: () {
                 HapticHelper.lightImpact();
                 Navigator.of(context).push(
-                  MaterialPageRoute(
+                  CupertinoPageRoute(
                     builder: (context) => const Screen16PremiumPlan(),
                   ),
                 );
               },
             ),
             _buildTitle(context),
+
+            if (ref.watch(currentUserProvider)?.isAnonymous == true)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: _buildSaveProgressBanner(context),
+              ),
 
             // TabBar
             Container(
@@ -154,6 +164,57 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
     );
   }
 
+  Widget _buildSaveProgressBanner(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticHelper.lightImpact();
+        SaveProgressDialog.show(context);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.primary.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.cloud_upload_outlined,
+                  color: AppColors.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Save your results',
+                    style: GoogleFonts.poppins(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary),
+                  ),
+                  Text(
+                    'Link your account to keep your history',
+                    style: GoogleFonts.poppins(
+                        fontSize: 12.sp, color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.primary),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildEmptyState(String title, String message) {
     return ErrorIllustration(
       type: IllustrationType.empty,
@@ -194,27 +255,50 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
         : (quizItem as dynamic).toJson();
 
     final status = quiz['status']?.toString().toLowerCase() ?? 'completed';
-    final isCompleted = status == 'completed' || status == 'submitted';
+    final isCompleted = status == 'completed' ||
+        status == 'submitted' ||
+        status == 'evaluated' ||
+        status == 'finished' ||
+        status == 'passed' ||
+        status == 'failed';
 
     // Map backend fields correctly
     final totalQuestions = (quiz['totalQuestions'] as num?)?.toInt() ??
         (quiz['questionCount'] as num?)?.toInt() ??
         0;
-    final correctAnswers = (quiz['correct'] as num?)?.toInt() ??
-        (quiz['correctAnswersCount'] as num?)?.toInt() ??
-        0;
     final score = (quiz['percentage'] as num?)?.toDouble() ??
         (quiz['score'] as num?)?.toDouble() ??
         0.0;
+
+    int correctAnswers = (quiz['correct'] as num?)?.toInt() ??
+        (quiz['correctAnswersCount'] as num?)?.toInt() ??
+        (quiz['correctAnswers'] as num?)?.toInt() ??
+        0;
+
+    if (correctAnswers == 0 && score > 0 && totalQuestions > 0) {
+      correctAnswers = ((score / 100.0) * totalQuestions).round();
+    }
 
     final dateStr = quiz['submittedAt'] ??
         quiz['endTime'] ??
         quiz['startedAt'] ??
         quiz['startTime'] ??
         DateTime.now().toIso8601String();
-    final dateDisplay = DateTime.tryParse(dateStr) ?? DateTime.now();
-    final formattedDate = DateFormat('MMM dd, HH:mm').format(dateDisplay);
-    final category = quiz['category'] ?? 'Practice Session';
+    final dateDisplay = DateTime.tryParse(dateStr)?.toLocal() ?? DateTime.now();
+    final formattedDate = DateFormat('MMM dd, h:mm a').format(dateDisplay);
+
+    String category = quiz['category'] ?? 'Practice Session';
+    final mode = quiz['mode']?.toString().toUpperCase();
+
+    if (category == 'Practice Session' || mode == 'PRACTICE') {
+      if (totalQuestions == 20) {
+        category = 'Daily Quiz';
+      } else if (totalQuestions == 10) {
+        category = '10 Quick Questions';
+      } else {
+        category = 'Practice Session';
+      }
+    }
 
     Color scoreColor;
     if (!isCompleted) {
@@ -226,6 +310,11 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
     } else {
       scoreColor = const Color(0xFFEF4444);
     }
+
+    int wrongAnswers = (quiz['wrong'] as num?)?.toInt() ??
+        (quiz['wrongAnswersCount'] as num?)?.toInt() ??
+        (totalQuestions - correctAnswers);
+    if (wrongAnswers < 0) wrongAnswers = 0;
 
     return InkWell(
       onTap: _isFetchingDetails
@@ -263,34 +352,79 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: scoreColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
+                if (!isCompleted)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: scoreColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.pending_actions,
+                            size: 16, color: scoreColor),
+                        const SizedBox(width: 6),
+                        Text(
+                          'IN PROGRESS',
+                          style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: scoreColor),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Row(
                     children: [
-                      Icon(
-                        !isCompleted
-                            ? Icons.pending_actions
-                            : (score >= 70 ? Icons.check_circle : Icons.cancel),
-                        size: 16,
-                        color: scoreColor,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        !isCompleted ? 'IN PROGRESS' : '${score.toInt()}%',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: scoreColor,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12)),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.check_circle,
+                                size: 14, color: Color(0xFF10B981)),
+                            const SizedBox(width: 4),
+                            Text('$correctAnswers',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF10B981))),
+                          ],
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                            color: const Color(0xFFEF4444).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12)),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.cancel,
+                                size: 14, color: Color(0xFFEF4444)),
+                            const SizedBox(width: 4),
+                            Text('$wrongAnswers',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFEF4444))),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text('$correctAnswers/$totalQuestions',
+                          style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary)),
                     ],
                   ),
-                ),
                 Text(
                   formattedDate,
                   style: GoogleFonts.poppins(
@@ -349,13 +483,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
     setState(() => _isFetchingDetails = true);
     HapticHelper.lightImpact();
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      ),
-    );
+    CustomLoadingOverlay.show(context, message: 'Fetching Results...');
 
     try {
       // `GET /attempts/{id}/result` is authoritative for correct/selected answers,
@@ -371,7 +499,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
           QuizSession.fromJson(resultData['data'] ?? resultData);
 
       if (!mounted) return;
-      Navigator.pop(context);
+      CustomLoadingOverlay.hide(context);
 
       final questionsSource = stateSession.questions.isNotEmpty
           ? stateSession.questions
@@ -447,7 +575,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
 
       Navigator.push(
         context,
-        MaterialPageRoute(
+        CupertinoPageRoute(
           builder: (context) => review.ScreenQuizReview(
             totalTime: totalTime,
             correctAnswers: correctAnswers,

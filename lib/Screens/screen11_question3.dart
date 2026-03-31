@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../google_fonts_shim.dart';
 import 'dart:async';
@@ -20,7 +21,8 @@ class _Screen11Question3State extends State<Screen11Question3> {
   final List<Map<String, String>> _options = [
     {
       'id': 'A',
-      'text': 'Predictive approach (plan-driven with requirements defined up front)'
+      'text':
+          'Predictive approach (plan-driven with requirements defined up front)'
     },
     {
       'id': 'B',
@@ -28,11 +30,13 @@ class _Screen11Question3State extends State<Screen11Question3> {
     },
     {
       'id': 'C',
-      'text': 'Iterative approach (delivers work in repeated cycles to refine the solution)'
+      'text':
+          'Iterative approach (delivers work in repeated cycles to refine the solution)'
     },
     {
       'id': 'D',
-      'text': 'Agile approach (adaptive planning with frequent feedback and changing requirements)'
+      'text':
+          'Agile approach (adaptive planning with frequent feedback and changing requirements)'
     },
   ];
 
@@ -108,18 +112,20 @@ class _Screen11Question3State extends State<Screen11Question3> {
                       ),
                       const SizedBox(width: 8),
                       // Info Icon
-                      const Icon(Icons.info_outline, color: Color(0xFF1E88E5), size: 18),
+                      const Icon(Icons.info_outline,
+                          color: Color(0xFF1E88E5), size: 18),
                     ],
                   ),
                   // Timer Pill
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFF2A1C24), // Dark reddish/brown tint
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      _formatTime(_secondsElapsed), 
+                      _formatTime(_secondsElapsed),
                       style: GoogleFonts.poppins(
                         color: const Color(0xFFFFCDD2), // Light red text
                         fontWeight: FontWeight.w600,
@@ -130,11 +136,11 @@ class _Screen11Question3State extends State<Screen11Question3> {
                 ],
               ),
               const SizedBox(height: 12),
-              
+
               // Progress Line
               Stack(
                 children: [
-                   Container(
+                  Container(
                     height: 4,
                     width: double.infinity,
                     decoration: BoxDecoration(
@@ -163,7 +169,9 @@ class _Screen11Question3State extends State<Screen11Question3> {
                     height: 1.5,
                   ),
                   children: const [
-                    TextSpan(text: 'Maya is managing a project to upgrade the IT infrastructure of a multinational corporation. Before any work begins, she documents detailed requirements and creates a comprehensive plan for the full project, which is expected to last 6 months with minimal changes to scope.\nWhich development methodology is best suited for this situation?'),
+                    TextSpan(
+                        text:
+                            'Maya is managing a project to upgrade the IT infrastructure of a multinational corporation. Before any work begins, she documents detailed requirements and creates a comprehensive plan for the full project, which is expected to last 6 months with minimal changes to scope.\nWhich development methodology is best suited for this situation?'),
                   ],
                 ),
               ),
@@ -178,12 +186,15 @@ class _Screen11Question3State extends State<Screen11Question3> {
                   child: GestureDetector(
                     onTap: () => _onOptionSelected(option['id']!),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 16, horizontal: 16),
                       decoration: BoxDecoration(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF1E88E5) : Colors.white.withOpacity(0.2),
+                          color: isSelected
+                              ? const Color(0xFF1E88E5)
+                              : Colors.white.withOpacity(0.2),
                           width: 1,
                         ),
                       ),
@@ -205,7 +216,10 @@ class _Screen11Question3State extends State<Screen11Question3> {
                           ),
                           const SizedBox(width: 16),
                           // Divider
-                          Container(width: 1, height: 40, color: Colors.white.withOpacity(0.1)),
+                          Container(
+                              width: 1,
+                              height: 40,
+                              color: Colors.white.withOpacity(0.1)),
                           const SizedBox(width: 16),
                           // Text
                           Expanded(
@@ -240,22 +254,27 @@ class _Screen11Question3State extends State<Screen11Question3> {
                         border: Border.all(color: const Color(0xFF1E88E5)),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(Icons.arrow_back, color: Color(0xFF1E88E5)),
+                      child: const Icon(Icons.arrow_back,
+                          color: Color(0xFF1E88E5)),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  
+
                   // Next Button
                   Expanded(
                     child: SizedBox(
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: _selectedOption != null ? () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => const Screen12Question4()),
-                            );
-                        } : null,
+                        onPressed: _selectedOption != null
+                            ? () {
+                                Navigator.push(
+                                  context,
+                                  CupertinoPageRoute(
+                                      builder: (_) =>
+                                          const Screen12Question4()),
+                                );
+                              }
+                            : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF1E88E5),
                           disabledBackgroundColor: const Color(0xFF1A2639),
@@ -266,7 +285,7 @@ class _Screen11Question3State extends State<Screen11Question3> {
                           ),
                           elevation: 0,
                         ),
-                         child: Text(
+                        child: Text(
                           'Next Question',
                           style: GoogleFonts.poppins(
                             fontWeight: FontWeight.w600,
@@ -278,16 +297,17 @@ class _Screen11Question3State extends State<Screen11Question3> {
                   ),
                   const SizedBox(width: 12),
 
-                   // Bookmark Button
+                  // Bookmark Button
                   Container(
                     height: 56,
                     width: 56,
                     decoration: BoxDecoration(
                       border: Border.all(color: const Color(0xFF1E88E5)),
                       borderRadius: BorderRadius.circular(16),
-                      color: const Color(0xFF0F2646), 
+                      color: const Color(0xFF0F2646),
                     ),
-                    child: const Icon(Icons.bookmark_border, color: Color(0xFF1E88E5)),
+                    child: const Icon(Icons.bookmark_border,
+                        color: Color(0xFF1E88E5)),
                   ),
                 ],
               ),

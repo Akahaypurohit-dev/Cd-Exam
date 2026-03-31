@@ -208,3 +208,4 @@ class StorageService {
     return history.contains(dateStr);
   }
 }
+

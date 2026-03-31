@@ -1,9 +1,12 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../config/app_colors.dart';
 import 'screen16_premium_plan.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class Screen15StudyPlan extends ConsumerWidget {
   const Screen15StudyPlan({super.key});
@@ -23,11 +26,27 @@ class Screen15StudyPlan extends ConsumerWidget {
       canPop: false,
       child: Scaffold(
         backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
+        body: Stack(
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.0, 0.45, 1.0],
+                  colors: [
+                    AppColors.primaryLight,
+                    Color(0xFFEFEEE9),
+                    Colors.white,
+                  ],
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -141,10 +160,28 @@ class Screen15StudyPlan extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              minX: 0,
-                              maxX: 25,
+                              minX: -1,
+                              maxX: 26,
                               minY: 13,
                               maxY: 91,
+                              lineTouchData: LineTouchData(
+                                touchTooltipData: LineTouchTooltipData(
+                                  getTooltipColor: (_) =>
+                                      const Color(0xFF0F172A),
+                                  getTooltipItems: (touchedSpots) {
+                                    return touchedSpots.map((spot) {
+                                      return LineTooltipItem(
+                                        spot.y.toString(),
+                                        GoogleFonts.poppins(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
+                                      );
+                                    }).toList();
+                                  },
+                                ),
+                              ),
                               lineBarsData: [
                                 LineChartBarData(
                                   spots: [
@@ -162,13 +199,13 @@ class Screen15StudyPlan extends ConsumerWidget {
                                     const FlSpot(25, 91),
                                   ],
                                   isCurved: true,
-                                  color: const Color(0xFF2563EB),
-                                  barWidth: 3,
+                                  color: AppColors.primary,
+                                  barWidth: 4,
                                   isStrokeCapRound: true,
                                   dotData: const FlDotData(show: false),
                                   belowBarData: BarAreaData(
                                     show: true,
-                                    color: const Color(0xFF2563EB).withOpacity(0.15),
+                                    color: AppColors.primary.withOpacity(0.15),
                                   ),
                                 ),
                               ],
@@ -242,29 +279,31 @@ class Screen15StudyPlan extends ConsumerWidget {
                 child: SizedBox(
                   width: double.infinity,
                   height: 56,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const Screen16PremiumPlan(),
+                  child: BouncingWrapper(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          CupertinoPageRoute(
+                            builder: (context) => const Screen16PremiumPlan(),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(100),
                         ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
                       ),
-                    ),
-                    child: Text(
-                      'Next',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.2,
+                      child: Text(
+                        'Next',
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
+                        ),
                       ),
                     ),
                   ),
@@ -273,7 +312,9 @@ class Screen15StudyPlan extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
+      ],
+    ),
+  ),
+);
   }
 }

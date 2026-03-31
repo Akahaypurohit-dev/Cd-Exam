@@ -29,3 +29,4 @@ class HapticHelper {
     await HapticFeedback.vibrate();
   }
 }
+

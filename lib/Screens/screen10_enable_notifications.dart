@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_colors.dart';
 import '../config/app_text_styles.dart';
+import '../providers/settings_provider.dart';
 
-class Screen10EnableNotifications extends StatefulWidget {
+class Screen10EnableNotifications extends ConsumerStatefulWidget {
   const Screen10EnableNotifications({super.key});
 
   @override
-  State<Screen10EnableNotifications> createState() =>
+  ConsumerState<Screen10EnableNotifications> createState() =>
       _Screen10EnableNotificationsState();
 }
 
 class _Screen10EnableNotificationsState
-    extends State<Screen10EnableNotifications>
+    extends ConsumerState<Screen10EnableNotifications>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _floatAnimation;
@@ -170,10 +172,9 @@ class _Screen10EnableNotificationsState
                               border: Border.all(color: AppColors.border),
                               color: Colors.white,
                             ),
-                            child: const Icon(
-                              Icons.notifications_none_rounded,
-                              color: Colors.black87,
-                              size: 24,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Image.asset('assets/icons/N1.png'),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -234,6 +235,61 @@ class _Screen10EnableNotificationsState
               ),
             ),
           ),
+          const SizedBox(height: 24),
+          Consumer(
+            builder: (context, ref, child) {
+              final notificationsEnabled =
+                  ref.watch(settingsProvider).notifications;
+
+              if (notificationsEnabled) {
+                return Container(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentGreen.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                        color: AppColors.accentGreen.withOpacity(0.3)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_circle,
+                          color: AppColors.accentGreen),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Already Allowed',
+                        style: AppTextStyles.label.copyWith(
+                          color: AppColors.accentGreen,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return ElevatedButton(
+                onPressed: () {
+                  ref.read(settingsProvider.notifier).toggleNotifications(true);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  'Enable Notifications',
+                  style: AppTextStyles.button.copyWith(color: Colors.white),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 48),
         ],
       ),
     );

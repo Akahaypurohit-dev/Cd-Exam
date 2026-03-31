@@ -37,3 +37,4 @@ final currentExamIdProvider = StateProvider<String?>((ref) {
   // Return hardcoded exam ID for now
   return 'pmi-capm';
 });
+

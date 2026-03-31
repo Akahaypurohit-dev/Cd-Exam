@@ -7,84 +7,51 @@ class Screen4Content extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
+      child: Column(
+        children: [
+          // Image: S3.png
+          Expanded(
+            child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Illustration Placeholder
-                    SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.35,
-                      width: double.infinity,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Person Graduate
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              // Cap
-                              Container(
-                                width: 80,
-                                height: 40,
-                                margin: const EdgeInsets.only(bottom: 8),
-                                decoration: const BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: BorderRadius.only(
-                                    topLeft: Radius.circular(4),
-                                    topRight: Radius.circular(4),
-                                    bottomLeft: Radius.circular(20),
-                                    bottomRight: Radius.circular(20),
-                                  ),
-                                ),
-                              ),
-                              const Icon(Icons.school,
-                                  size: 100, color: AppColors.primaryDark),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 32),
-
-                    // Title
-                    Text(
-                      'Pass Guarantee',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.h1.copyWith(
-                        fontSize: 24,
-                        color: AppColors.primaryDark,
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Subtitle
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Text(
-                        "We believe in your potential to pass the PMI CAPM exam with our assistance. If you don't succeed, we offer a money-back guarantee and will extend your subscription for free until you do.",
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: Image.asset(
+                  'assets/images/S14.png',
+                  width: double.infinity,
+                  fit: BoxFit.contain,
                 ),
               ),
             ),
           ),
-        );
-      },
+
+          const SizedBox(height: 32),
+
+          // Title
+          Text(
+            'Pass Guarantee',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.h1.copyWith(
+              fontSize: 24,
+              color: AppColors.primaryDark,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Subtitle
+          Text(
+            "We believe in your potential to pass the PMI CAPM exam with our assistance. If you don't succeed, we offer a money-back guarantee and will extend your subscription for free until you do.",
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+              height: 1.5,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+        ],
+      ),
     );
   }
 }

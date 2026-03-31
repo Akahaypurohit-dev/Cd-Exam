@@ -1,17 +1,23 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:cd_exam/config/app_text_styles.dart';
 import 'package:cd_exam/config/app_constants.dart';
+import '../providers/settings_provider.dart';
 import 'screen_focus_areas.dart';
+import '../widgets/bouncing_wrapper.dart';
 
-class ScreenNotifications extends StatefulWidget {
+class ScreenNotifications extends ConsumerStatefulWidget {
   const ScreenNotifications({super.key});
 
   @override
-  State<ScreenNotifications> createState() => _ScreenNotificationsState();
+  ConsumerState<ScreenNotifications> createState() =>
+      _ScreenNotificationsState();
 }
 
-class _ScreenNotificationsState extends State<ScreenNotifications> with SingleTickerProviderStateMixin {
+class _ScreenNotificationsState extends ConsumerState<ScreenNotifications>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _floatAnimation;
 
@@ -41,7 +47,8 @@ class _ScreenNotificationsState extends State<ScreenNotifications> with SingleTi
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.paddingL),
+          padding:
+              const EdgeInsets.symmetric(horizontal: AppDimensions.paddingL),
           child: Column(
             children: [
               const SizedBox(height: AppDimensions.paddingM),
@@ -51,13 +58,15 @@ class _ScreenNotificationsState extends State<ScreenNotifications> with SingleTi
                 children: [
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
-                    child: const Icon(Icons.arrow_back, color: Colors.white, size: AppDimensions.iconSizeL),
+                    child: const Icon(Icons.arrow_back,
+                        color: Colors.white, size: AppDimensions.iconSizeL),
                   ),
-                  
+
                   // Progress Bar
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(left: AppDimensions.paddingM),
+                      padding:
+                          const EdgeInsets.only(left: AppDimensions.paddingM),
                       child: Stack(
                         children: [
                           Container(
@@ -114,7 +123,8 @@ class _ScreenNotificationsState extends State<ScreenNotifications> with SingleTi
                       height: 380, // Extends down
                       child: GridView.builder(
                         physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 4,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
@@ -130,7 +140,7 @@ class _ScreenNotificationsState extends State<ScreenNotifications> with SingleTi
                         },
                       ),
                     ),
-                    
+
                     // Notification Banner with Floating Animation
                     AnimatedBuilder(
                       animation: _floatAnimation,
@@ -165,7 +175,8 @@ class _ScreenNotificationsState extends State<ScreenNotifications> with SingleTi
                                 shape: BoxShape.circle,
                                 border: Border.all(color: Colors.white24),
                               ),
-                              child: const Icon(Icons.notifications_none, color: Colors.white, size: 20),
+                              child: Image.asset('assets/icons/N1.png',
+                                  width: 20, height: 20),
                             ),
                             const SizedBox(width: 16),
                             // Text
@@ -175,17 +186,30 @@ class _ScreenNotificationsState extends State<ScreenNotifications> with SingleTi
                                 children: [
                                   RichText(
                                     text: TextSpan(
-                                      style: AppTextStyles.bodyMedium.copyWith(fontSize: 14, height: 1.4),
+                                      style: AppTextStyles.bodyMedium
+                                          .copyWith(fontSize: 14, height: 1.4),
                                       children: const [
-                                        TextSpan(text: 'Time to Study!', style: TextStyle(fontWeight: FontWeight.bold)),
-                                        TextSpan(text: ' - Let\'s get a quick session in before your next break.'),
+                                        TextSpan(
+                                            text: 'Time to Study!',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold)),
+                                        TextSpan(
+                                            text:
+                                                ' - Let\'s get a quick session in before your next break.'),
                                       ],
                                     ),
                                   ),
                                   const SizedBox(height: 12),
                                   // Fake Lines
-                                  Container(height: 4, width: double.infinity, color: Colors.white12, margin: const EdgeInsets.only(bottom: 6)),
-                                  Container(height: 4, width: 100, color: Colors.white12),
+                                  Container(
+                                      height: 4,
+                                      width: double.infinity,
+                                      color: Colors.white12,
+                                      margin: const EdgeInsets.only(bottom: 6)),
+                                  Container(
+                                      height: 4,
+                                      width: 100,
+                                      color: Colors.white12),
                                 ],
                               ),
                             ),
@@ -199,31 +223,103 @@ class _ScreenNotificationsState extends State<ScreenNotifications> with SingleTi
 
               const Spacer(),
 
-              // Next Button
-              SizedBox(
-                width: double.infinity,
-                height: AppDimensions.buttonHeight,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const ScreenFocusAreas()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusL),
-                    ),
-                  ),
-                  child: Text(
-                    'Next',
-                    style: AppTextStyles.button,
-                  ),
-                ),
+              // Next / Enable Buttons
+              Consumer(
+                builder: (context, ref, child) {
+                  final notificationsEnabled =
+                      ref.watch(settingsProvider).notifications;
+
+                  return Column(
+                    children: [
+                      if (notificationsEnabled)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentGreen.withOpacity(0.1),
+                            borderRadius:
+                                BorderRadius.circular(AppDimensions.radiusL),
+                            border: Border.all(
+                                color: AppColors.accentGreen.withOpacity(0.3)),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.check_circle,
+                                  color: AppColors.accentGreen),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Already Allowed',
+                                style: AppTextStyles.label.copyWith(
+                                  color: AppColors.accentGreen,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        BouncingWrapper(
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: AppDimensions.buttonHeight,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                ref
+                                    .read(settingsProvider.notifier)
+                                    .toggleNotifications(true);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                      AppDimensions.radiusL),
+                                ),
+                              ),
+                              child: Text(
+                                'Enable Notifications',
+                                style: AppTextStyles.button,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (!notificationsEnabled) const SizedBox(height: 16),
+                      BouncingWrapper(
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: AppDimensions.buttonHeight,
+                          child: TextButton(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(
+                                    builder: (_) => const ScreenFocusAreas()),
+                              );
+                            },
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.textSecondary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppDimensions.radiusL),
+                              ),
+                            ),
+                            child: Text(
+                              notificationsEnabled ? 'Next' : 'Skip for now',
+                              style: AppTextStyles.button.copyWith(
+                                color: notificationsEnabled
+                                    ? AppColors.primary
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 40),
             ],

@@ -6,3 +6,4 @@ class AppAssets {
 
   // Add other assets as they are discovered/added
 }
+

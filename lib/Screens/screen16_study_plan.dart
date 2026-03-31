@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../google_fonts_shim.dart';
 import 'screen17_premium_plans.dart';
@@ -30,7 +31,8 @@ class Screen16StudyPlan extends StatelessWidget {
               Expanded(
                 flex: 4,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 0.0), // No padding for full width graph
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 0.0), // No padding for full width graph
                   child: CustomPaint(
                     painter: StudyPlanGraphPainter(),
                     child: Container(),
@@ -91,7 +93,7 @@ class Screen16StudyPlan extends StatelessWidget {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      CupertinoPageRoute(
                         builder: (context) => const Screen17PremiumPlans(),
                       ),
                     );
@@ -167,48 +169,42 @@ class StudyPlanGraphPainter extends CustomPainter {
     final yPositions = [0.0, 0.25, 0.5, 0.75, 1.0]; // Relative positions
 
     for (int i = 0; i < yLabels.length; i++) {
-        textPainter.text = TextSpan(text: yLabels[i], style: textStyle);
-        textPainter.layout();
-        final y = graphHeight * yPositions[i];
-        
-        // Center vertically on the tick, aligned left
-        textPainter.paint(canvas, Offset(0, y - textPainter.height / 2));
+      textPainter.text = TextSpan(text: yLabels[i], style: textStyle);
+      textPainter.layout();
+      final y = graphHeight * yPositions[i];
+
+      // Center vertically on the tick, aligned left
+      textPainter.paint(canvas, Offset(0, y - textPainter.height / 2));
     }
 
     // Draw Axis lines
     // Vertical Y axis line
-    canvas.drawLine(
-        const Offset(leftMargin, 0),
-        Offset(leftMargin, graphHeight),
-        axisPaint
-    );
-    
+    canvas.drawLine(const Offset(leftMargin, 0),
+        Offset(leftMargin, graphHeight), axisPaint);
+
     // Horizontal X axis line
-     canvas.drawLine(
-        Offset(leftMargin, graphHeight),
-        Offset(size.width, graphHeight),
-        axisPaint
-    );
+    canvas.drawLine(Offset(leftMargin, graphHeight),
+        Offset(size.width, graphHeight), axisPaint);
 
     // Draw X Axis Labels
     final xLabels = ['Today', '19 Feb', '25 Feb'];
-    final xPositions = [0.0, 0.75, 1.0]; 
+    final xPositions = [0.0, 0.75, 1.0];
 
     for (int i = 0; i < xLabels.length; i++) {
-        textPainter.text = TextSpan(text: xLabels[i], style: textStyle);
-        textPainter.layout();
-        
-        double x = leftMargin + (graphWidth * xPositions[i]);
-        
-        if (i == 0) {
-             x += 10;
-        } else if (i == xLabels.length - 1) {
-             x -= textPainter.width;
-        } else {
-             x -= textPainter.width / 2;
-        }
+      textPainter.text = TextSpan(text: xLabels[i], style: textStyle);
+      textPainter.layout();
 
-        textPainter.paint(canvas, Offset(x, graphHeight + 10));
+      double x = leftMargin + (graphWidth * xPositions[i]);
+
+      if (i == 0) {
+        x += 10;
+      } else if (i == xLabels.length - 1) {
+        x -= textPainter.width;
+      } else {
+        x -= textPainter.width / 2;
+      }
+
+      textPainter.paint(canvas, Offset(x, graphHeight + 10));
     }
 
     // Draw Curve
@@ -221,38 +217,40 @@ class StudyPlanGraphPainter extends CustomPainter {
 
     // The curve needs to go from 0,0 (relative) to 1.0,1.0 (relative)
     // But visual Y is inverted (0 is top). My y() helper handles inversion if relY is 0..1 (0=bottom, 1=top)
-    
+
     // Key points to approximate the wavy S-curve:
     // Start: (0,0)
     // 3 distinct "bumps" or waves up.
-    
+
     // Wave 1
     path.cubicTo(
       x(0.1), y(0.05), // Control 1
       x(0.15), y(0.15), // Control 2
       x(0.25), y(0.2), // End 1
     );
-    
+
     // Wave 2
     path.cubicTo(
-      x(0.35), y(0.25), 
-      x(0.4), y(0.4), 
-      x(0.5), y(0.55),
+      x(0.35),
+      y(0.25),
+      x(0.4),
+      y(0.4),
+      x(0.5),
+      y(0.55),
     );
-    
+
     // Wave 3
     path.cubicTo(
-      x(0.6), y(0.7),
-      x(0.65), y(0.75),
-      x(0.75), y(0.8),
+      x(0.6),
+      y(0.7),
+      x(0.65),
+      y(0.75),
+      x(0.75),
+      y(0.8),
     );
 
     // Final stretch to top right
-    path.cubicTo(
-        x(0.85), y(0.85),
-        x(0.9), y(0.95),
-        x(1.0), y(1.0)
-    );
+    path.cubicTo(x(0.85), y(0.85), x(0.9), y(0.95), x(1.0), y(1.0));
 
     canvas.drawPath(path, paint);
 
@@ -261,7 +259,7 @@ class StudyPlanGraphPainter extends CustomPainter {
     fillPath.lineTo(x(1.0), graphHeight);
     fillPath.lineTo(leftMargin, graphHeight);
     fillPath.close();
-    
+
     canvas.drawPath(fillPath, fillPaint);
   }
 

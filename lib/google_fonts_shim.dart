@@ -45,3 +45,4 @@ class GoogleFonts {
     ).merge(textStyle);
   }
 }
+

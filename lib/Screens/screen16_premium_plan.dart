@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cd_exam/Screens/screen18_dashboard.dart';
@@ -85,14 +86,14 @@ class _Screen16PremiumPlanState extends State<Screen16PremiumPlan> {
                       if (StorageService.shouldShowDailyFlashcards()) {
                         Navigator.pushReplacement(
                           context,
-                          MaterialPageRoute(
+                          CupertinoPageRoute(
                               builder: (context) =>
                                   const DailyStreakFlashcardsScreen()),
                         );
                       } else {
                         Navigator.pushReplacement(
                           context,
-                          MaterialPageRoute(
+                          CupertinoPageRoute(
                               builder: (context) => const Screen18Dashboard()),
                         );
                       }

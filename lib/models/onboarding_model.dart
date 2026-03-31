@@ -21,3 +21,4 @@ class OnboardingFeature {
     required this.description,
   });
 }
+

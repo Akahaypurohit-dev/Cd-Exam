@@ -19,3 +19,4 @@ class AppAssets {
   // Placeholder for when we have actual image assets
   // static const String logo = 'assets/images/logo.png';
 }
+

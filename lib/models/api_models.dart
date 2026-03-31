@@ -381,8 +381,9 @@ class AiTextResponse {
 
   factory AiTextResponse.fromJson(Map<String, dynamic> json) {
     return AiTextResponse(
-      text: json['text'] ?? '',
+      text: json['chunk'] as String? ?? json['text'] as String? ?? '',
       done: json['done'] ?? false,
     );
   }
 }
+

@@ -59,3 +59,4 @@ class ApiConfig {
     return baseUrl != "https://your-api-url-here.com" && baseUrl.isNotEmpty;
   }
 }
+

@@ -13,6 +13,7 @@ import 'services/storage_service.dart';
 import 'services/auth_service.dart';
 import 'providers/auth_provider.dart';
 import 'providers/user_provider.dart';
+import 'providers/exam_provider.dart';
 import 'widgets/connectivity_wrapper.dart';
 
 void main() async {
@@ -65,10 +66,10 @@ class MyApp extends ConsumerWidget {
       splitScreenMode: true,
       builder: (context, child) {
         return MaterialApp(
-          title: 'Prepia CAPM Clone',
+          title: 'Edushift CAPM Clone',
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
-          themeMode: ThemeMode.system,
+          themeMode: ThemeMode.light,
           debugShowCheckedModeBanner: false,
           builder: (context, widget) {
             return ConnectivityWrapper(
@@ -105,24 +106,45 @@ class MyApp extends ConsumerWidget {
         final userInfoAsync = ref.watch(userInfoProvider);
         return userInfoAsync.when(
           data: (profile) {
-            if (profile?.onboardingCompleted == true) {
-              return _routeToMainApp(ref);
-            }
+            final assessmentAsync = ref.watch(assessmentCompletionProvider);
+            return assessmentAsync.when(
+              data: (isAssessmentDone) {
+                if (profile?.onboardingCompleted == true || isAssessmentDone) {
+                  if (isAssessmentDone) {
+                    StorageService.setOnboardingComplete(); // Sync local cache for next launch
+                  }
+                  return _routeToMainApp(ref);
+                }
+                if (!hasTappedGetStarted) return const WelcomeScreen();
+                return const Screen2HowWeHelp();
+              },
+              loading: () {
+                if (!hasTappedGetStarted) return const WelcomeScreen();
+                return const Screen2HowWeHelp();
+              },
+              error: (_, __) {
+                if (profile?.onboardingCompleted == true) {
+                  return _routeToMainApp(ref);
+                }
+                if (!hasTappedGetStarted) return const WelcomeScreen();
+                return const Screen2HowWeHelp();
+              },
+            );
+          },
+          loading: () {
             if (!hasTappedGetStarted) return const WelcomeScreen();
             return const Screen2HowWeHelp();
           },
-          loading: () => const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          ),
           error: (_, __) {
             if (!hasTappedGetStarted) return const WelcomeScreen();
             return const Screen2HowWeHelp();
           },
         );
       },
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () {
+        if (!hasTappedGetStarted) return const WelcomeScreen();
+        return const Screen2HowWeHelp();
+      },
       error: (_, __) => const Scaffold(
         body: Center(child: Text('Error loading auth state')),
       ),
@@ -167,3 +189,4 @@ class MyApp extends ConsumerWidget {
     );
   }
 }
+

@@ -476,3 +476,4 @@ class QuizSession {
     return idCandidate ?? '';
   }
 }
+

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -33,7 +34,8 @@ class _ScreenChatbotState extends State<ScreenChatbot> {
     super.initState();
     // Add welcome message
     _messages.add(ChatMessage(
-      text: "Hello! I'm your AI study assistant. How can I help you prepare for your exams today?",
+      text:
+          "Hello! I'm your AI study assistant. How can I help you prepare for your exams today?",
       isUser: false,
     ));
   }
@@ -53,7 +55,8 @@ class _ScreenChatbotState extends State<ScreenChatbot> {
       return;
     }
 
-    final userMessage = text ?? (image != null ? "Attached image" : "Attached file");
+    final userMessage =
+        text ?? (image != null ? "Attached image" : "Attached file");
 
     setState(() {
       _messages.add(ChatMessage(
@@ -204,7 +207,7 @@ class _ScreenChatbotState extends State<ScreenChatbot> {
             CommonHeader(
               onPremiumPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(
+                  CupertinoPageRoute(
                     builder: (context) => const Screen16PremiumPlan(),
                   ),
                 );

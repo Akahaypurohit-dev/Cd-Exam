@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cd_exam/Screens/screen16_premium_plan.dart';
 import 'package:flutter/material.dart';
@@ -6,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cd_exam/providers/settings_provider.dart';
 import 'package:cd_exam/providers/auth_provider.dart';
 import 'package:cd_exam/services/auth_service.dart';
-import 'package:cd_exam/screens/welcome_screen.dart';
+import 'package:cd_exam/Screens/screen_login.dart';
 import 'package:cd_exam/utils/haptic_helper.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:cd_exam/config/app_text_styles.dart';
@@ -16,6 +17,8 @@ import 'package:cd_exam/Screens/screen_contact_us.dart';
 import 'package:cd_exam/Screens/screen_terms.dart';
 import 'package:cd_exam/Screens/screen_privacy.dart';
 import 'package:cd_exam/widgets/common_header.dart';
+import 'package:cd_exam/widgets/custom_loading_overlay.dart';
+import 'package:cd_exam/utils/error_handler.dart';
 
 class ScreenSettings extends ConsumerStatefulWidget {
   const ScreenSettings({super.key});
@@ -26,9 +29,16 @@ class ScreenSettings extends ConsumerStatefulWidget {
 
 class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(settingsProvider.notifier).checkNotificationPermission();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
-    final notifier = ref.read(settingsProvider.notifier);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
@@ -38,7 +48,7 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
             CommonHeader(
               onPremiumPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(
+                  CupertinoPageRoute(
                     builder: (context) => const Screen16PremiumPlan(),
                   ),
                 );
@@ -71,8 +81,7 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding:
-                    EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -133,22 +142,6 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
 
                     SizedBox(height: 32.h),
 
-                    // User Preferences Section
-                    _buildSectionHeader('User Preferences'),
-                    SizedBox(height: 16.h),
-
-                    _buildLabel('Notifications'),
-                    _buildSwitchItem(
-                      text: 'Enable Notifications',
-                      value: settings.notifications,
-                      onChanged: (val) {
-                        HapticHelper.selectionClick();
-                        notifier.toggleNotifications(val);
-                      },
-                    ),
-
-                    SizedBox(height: 32.h),
-
                     // Community Section
                     _buildSectionHeader('Community'),
                     SizedBox(height: 16.h),
@@ -170,7 +163,7 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                       HapticHelper.lightImpact();
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        CupertinoPageRoute(
                           builder: (context) => const ScreenContactUs(),
                         ),
                       );
@@ -179,7 +172,7 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                       HapticHelper.lightImpact();
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        CupertinoPageRoute(
                           builder: (context) => const ScreenTerms(),
                         ),
                       );
@@ -188,21 +181,10 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                       HapticHelper.lightImpact();
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        CupertinoPageRoute(
                           builder: (context) => const ScreenPrivacy(),
                         ),
                       );
-                    }),
-
-                    SizedBox(height: 32.h),
-
-                    // Progress Section
-                    _buildSectionHeader('Progress'),
-                    SizedBox(height: 16.h),
-
-                    _buildActionItem('Reset Progress', () {
-                      HapticHelper.mediumImpact();
-                      _showResetConfirmationDialog();
                     }),
 
                     SizedBox(height: 32.h),
@@ -211,23 +193,19 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                     _buildSectionHeader('Account'),
                     SizedBox(height: 16.h),
 
-                    if (ref.watch(currentUserProvider)?.isAnonymous == true) ...[
+                    if (ref.watch(currentUserProvider)?.isAnonymous ==
+                        true) ...[
                       _buildActionItem('Link Google Account', () async {
                         HapticHelper.lightImpact();
                         try {
                           // Show loading indicator
-                          showDialog(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (context) => const Center(
-                              child: CircularProgressIndicator(),
-                            ),
-                          );
+                          CustomLoadingOverlay.show(context,
+                              message: 'Linking Account...');
 
                           final result = await AuthService.linkWithGoogle();
 
                           // Close loading indicator
-                          if (mounted) Navigator.pop(context);
+                          if (mounted) CustomLoadingOverlay.hide(context);
 
                           if (result != null && mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -239,22 +217,16 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                                 backgroundColor: Colors.green,
                               ),
                             );
-                            setState(() {}); // trigger rebuild to hide linking buttons
+                            setState(
+                                () {}); // trigger rebuild to hide linking buttons
                           }
                         } catch (e) {
                           // Close loading indicator
-                          if (mounted) Navigator.pop(context);
+                          if (mounted) CustomLoadingOverlay.hide(context);
 
                           if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Failed to link account: ${e.toString().replaceAll('Exception: ', '')}',
-                                  style: GoogleFonts.poppins(),
-                                ),
-                                backgroundColor: Colors.red,
-                              ),
-                            );
+                            ErrorHandler.show(context, e.toString(),
+                                title: 'Link Failed');
                           }
                         }
                       }),
@@ -262,18 +234,13 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                         HapticHelper.lightImpact();
                         try {
                           // Show loading indicator
-                          showDialog(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (context) => const Center(
-                              child: CircularProgressIndicator(),
-                            ),
-                          );
+                          CustomLoadingOverlay.show(context,
+                              message: 'Linking Account...');
 
                           final result = await AuthService.linkWithApple();
 
                           // Close loading indicator
-                          if (mounted) Navigator.pop(context);
+                          if (mounted) CustomLoadingOverlay.hide(context);
 
                           if (result != null && mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -285,22 +252,16 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                                 backgroundColor: Colors.green,
                               ),
                             );
-                            setState(() {}); // trigger rebuild to hide linking buttons
+                            setState(
+                                () {}); // trigger rebuild to hide linking buttons
                           }
                         } catch (e) {
                           // Close loading indicator
-                          if (mounted) Navigator.pop(context);
+                          if (mounted) CustomLoadingOverlay.hide(context);
 
                           if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Failed to link account: ${e.toString().replaceAll('Exception: ', '')}',
-                                  style: GoogleFonts.poppins(),
-                                ),
-                                backgroundColor: Colors.red,
-                              ),
-                            );
+                            ErrorHandler.show(context, e.toString(),
+                                title: 'Link Failed');
                           }
                         }
                       }),
@@ -327,7 +288,7 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
+          CupertinoPageRoute(
             builder: (context) => const Screen16PremiumPlan(),
           ),
         );
@@ -429,61 +390,13 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
               ),
             ),
             if (hasDropdownIcon)
-               Icon(
+              Icon(
                 Icons.keyboard_arrow_down,
                 color: const Color(0xFF64748B),
                 size: 20.w,
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildSwitchItem({
-    required String text,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
-      padding: EdgeInsets.symmetric(
-          horizontal: 16.w,
-          vertical:
-              8.h), // slightly less vertical padding to accommodate switch height
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            offset: Offset(0, 2.h),
-            blurRadius: 4.r,
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            text,
-            style: GoogleFonts.poppins(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w500,
-              color: const Color(0xFF0F172A),
-            ),
-          ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: Colors.white,
-            activeTrackColor: const Color(0xFF2563EB), // Blue active
-            inactiveThumbColor: Colors.white,
-            inactiveTrackColor: const Color(0xFFCBD5E1), // Grey inactive
-            trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-          ),
-        ],
       ),
     );
   }
@@ -1003,127 +916,44 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                 Navigator.pop(context);
 
                 // Show loading indicator
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (context) => const Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                );
+                CustomLoadingOverlay.show(context, message: 'Logging out...');
 
                 try {
                   HapticHelper.mediumImpact();
                   // Logout
                   await AuthService.signOut();
 
-                  // Close loading indicator
-                  if (mounted) Navigator.pop(context);
+                  if (!mounted) return;
+                  // Close loading indicator first to prevent context issues after routing
+                  CustomLoadingOverlay.hide(context);
 
-                  // Invalidate core providers to clear data ghosting
-                  ref.invalidate(currentUserProvider);
-                  ref.invalidate(authStateProvider);
-                  // We could invalidate others like quizProvider, etc if needed.
+                  // Navigate directly to the Login screen
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (context) => const ScreenLogin(),
+                    ),
+                    (route) => false,
+                  );
 
-                  // Navigate to welcome screen
-                  if (mounted) {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const WelcomeScreen(),
-                      ),
-                      (route) => false,
-                    );
-                  }
+                  // Delay invalidating providers until push routing clears the tree
+                  Future.microtask(() {
+                    ref.invalidate(currentUserProvider);
+                    ref.invalidate(authStateProvider);
+                  });
                 } catch (e) {
                   // Close loading indicator
-                  if (mounted) Navigator.pop(context);
+                  if (mounted) CustomLoadingOverlay.hide(context);
 
                   // Show error
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Failed to logout: ${e.toString()}',
-                          style: GoogleFonts.poppins(),
-                        ),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
+                    ErrorHandler.show(context, e.toString(),
+                        title: 'Logout Failed');
                   }
                 }
               },
               child: Text(
                 'Logout',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.red,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _showResetConfirmationDialog() {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            'Reset Progress',
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF0F172A),
-            ),
-          ),
-          content: Text(
-            'Are you sure you want to reset all progress? This action cannot be undone and will restart the onboarding process.',
-            style: GoogleFonts.poppins(
-              color: const Color(0xFF64748B),
-            ),
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.r),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                'Cancel',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF64748B),
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () async {
-                HapticHelper.mediumImpact();
-                Navigator.pop(context);
-                
-                // Show loading slightly if doing heavy async reset
-                ref.read(settingsProvider.notifier).resetAllProgress();
-                
-                // If it logs out, we should sign out. Assume 'reset all progress' means deleting anonymous account or wiping local data.
-                if (ref.read(currentUserProvider)?.isAnonymous == true) {
-                    await AuthService.signOut();
-                }
-                
-                ref.invalidate(currentUserProvider);
-                ref.invalidate(authStateProvider);
-
-                if (mounted) {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (context) => const WelcomeScreen()),
-                    (route) => false,
-                  );
-                }
-              },
-              child: Text(
-                'Reset',
                 style: GoogleFonts.poppins(
                   fontWeight: FontWeight.w600,
                   color: Colors.red,

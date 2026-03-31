@@ -141,7 +141,8 @@ class _ScreenAiChatState extends ConsumerState<ScreenAiChat> {
             child: ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.all(16),
-              itemCount: _messages.length + (_currentAiResponse != null ? 1 : 0),
+              itemCount:
+                  _messages.length + (_currentAiResponse != null ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index < _messages.length) {
                   return _ChatBubble(message: _messages[index]);
@@ -160,7 +161,8 @@ class _ScreenAiChatState extends ConsumerState<ScreenAiChat> {
           if (_isTyping && _currentAiResponse == null)
             const Padding(
               padding: EdgeInsets.all(8.0),
-              child: Text('AI is thinking...', style: TextStyle(color: Colors.grey)),
+              child: Text('AI is thinking...',
+                  style: TextStyle(color: Colors.grey)),
             ),
           _buildInputArea(),
         ],
@@ -194,7 +196,8 @@ class _ScreenAiChatState extends ConsumerState<ScreenAiChat> {
                 controller: _controller,
                 decoration: InputDecoration(
                   hintText: 'Ask anything...',
-                  hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8)),
+                  hintStyle:
+                      GoogleFonts.poppins(color: const Color(0xFF94A3B8)),
                   border: InputBorder.none,
                 ),
                 style: GoogleFonts.poppins(fontSize: 14),
@@ -211,7 +214,8 @@ class _ScreenAiChatState extends ConsumerState<ScreenAiChat> {
                 color: Color(0xFF7C3AED),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+              child:
+                  const Icon(Icons.send_rounded, color: Colors.white, size: 20),
             ),
           ),
         ],
@@ -263,7 +267,8 @@ class _ChatBubble extends StatelessWidget {
               MarkdownBody(
                 data: message.text,
                 styleSheet: MarkdownStyleSheet(
-                  p: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF1E293B)),
+                  p: GoogleFonts.poppins(
+                      fontSize: 14, color: const Color(0xFF1E293B)),
                 ),
               ),
           ],

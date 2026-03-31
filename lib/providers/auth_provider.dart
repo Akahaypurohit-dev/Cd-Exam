@@ -58,3 +58,4 @@ final userPhotoUrlProvider = Provider<String?>((ref) {
   final user = ref.watch(currentUserProvider);
   return user?.photoURL;
 });
+

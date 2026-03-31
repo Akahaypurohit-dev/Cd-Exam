@@ -44,6 +44,18 @@ class AuthService {
       if (currentUser != null) {
         debugPrint(
             '✅ Already signed in as ${currentUser!.isAnonymous ? "Anonymous" : "User"} (uid: ${currentUser!.uid})');
+        
+        // Restore local secure storage just in case it was cleared by a pseudo-logout
+        await _saveUserData(currentUser);
+        final String? idToken = await currentUser!.getIdToken();
+        if (idToken != null) {
+          await SecureStorageService.saveAccessToken(idToken);
+        }
+        try {
+          await syncWithBackend();
+        } catch (e) {
+          debugPrint('⚠️ Sync failed after returning from pseudo-logout: $e');
+        }
         return null;
       }
 
@@ -428,11 +440,22 @@ class AuthService {
     try {
       debugPrint('🚪 Signing out...');
 
-      // Sign out from Firebase
-      await _auth.signOut();
+      // Always sign out from Firebase (anonymous or not) so that
+      // re-login with Google or guest works cleanly afterwards.
+      try {
+        await _auth.signOut();
+        debugPrint('✅ Firebase signed out');
+      } catch (e) {
+        debugPrint('⚠️ Firebase signOut error (continuing): $e');
+      }
 
-      // Sign out from Google
-      await _googleSignIn.signOut();
+      // Also clear any cached Google session so the account picker appears
+      try {
+        await _googleSignIn.signOut();
+        debugPrint('✅ Google signed out');
+      } catch (e) {
+        debugPrint('⚠️ Google signOut error (non-critical): $e');
+      }
 
       // Clear secure storage and shared preferences
       await SecureStorageService.clearAll();
@@ -560,3 +583,4 @@ class AuthService {
     });
   }
 }
+

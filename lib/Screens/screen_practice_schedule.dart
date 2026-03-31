@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screen_notifications.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class ScreenPracticeSchedule extends StatefulWidget {
   const ScreenPracticeSchedule({super.key});
@@ -38,10 +40,11 @@ class _ScreenPracticeScheduleState extends State<ScreenPracticeSchedule> {
                 children: [
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
-                    child: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+                    child: const Icon(Icons.arrow_back,
+                        color: Colors.white, size: 28),
                   ),
                   const SizedBox(width: 16),
-                  
+
                   // Progress Bar
                   Expanded(
                     child: Stack(
@@ -102,13 +105,14 @@ class _ScreenPracticeScheduleState extends State<ScreenPracticeSchedule> {
                     onTap: () => _toggleSelection(option),
                     child: Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 16, horizontal: 24),
                       decoration: BoxDecoration(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isSelected 
-                              ? const Color(0xFF1E88E5) 
+                          color: isSelected
+                              ? const Color(0xFF1E88E5)
                               : Colors.white.withOpacity(0.2),
                           width: isSelected ? 2 : 1,
                         ),
@@ -129,33 +133,35 @@ class _ScreenPracticeScheduleState extends State<ScreenPracticeSchedule> {
               const Spacer(flex: 2),
 
               // Next Button
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: () {
-                    // Navigate even if nothing selected, or enforce selection?
-                    // Typically 'skip' logic applies if optional, but "Next" usually implies validation.
-                    // For now, allow navigation to keep flow smooth.
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const ScreenNotifications()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E88E5), // Blue Button
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+              BouncingWrapper(
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      // Navigate even if nothing selected, or enforce selection?
+                      // Typically 'skip' logic applies if optional, but "Next" usually implies validation.
+                      // For now, allow navigation to keep flow smooth.
+                      Navigator.push(
+                        context,
+                        CupertinoPageRoute(
+                            builder: (_) => const ScreenNotifications()),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1E88E5), // Blue Button
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    'Next',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                    child: Text(
+                      'Next',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

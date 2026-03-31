@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -11,6 +12,9 @@ import '../services/api/api_service.dart';
 import '../services/storage_service.dart';
 import 'screen_dashboard_home.dart';
 import 'screen2_how_we_help.dart';
+import '../widgets/custom_loading_overlay.dart';
+import '../utils/error_handler.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class ScreenLogin extends ConsumerStatefulWidget {
   const ScreenLogin({super.key});
@@ -35,7 +39,8 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
         bool routeToDashboard = false;
         try {
           final userExam = await ApiService.getUserExamMe();
-          if (userExam != null && userExam.templateId == '69ab8b4165c494ac914a2c39') {
+          if (userExam != null &&
+              userExam.templateId == '69ab8b4165c494ac914a2c39') {
             await StorageService.setOnboardingComplete();
             routeToDashboard = true;
           }
@@ -47,13 +52,15 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
           if (routeToDashboard) {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(builder: (context) => const ScreenDashboardHome()),
+              CupertinoPageRoute(
+                  builder: (context) => const ScreenDashboardHome()),
               (route) => false,
             );
           } else {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(builder: (context) => const Screen2HowWeHelp()),
+              CupertinoPageRoute(
+                  builder: (context) => const Screen2HowWeHelp()),
               (route) => false,
             );
           }
@@ -61,18 +68,7 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
       }
     } catch (e) {
       if (mounted) {
-        // Show a non-blocking toast instead of sticking a red error box on the screen
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e.toString().replaceAll('Exception: ', ''),
-              style: AppTextStyles.bodySmall.copyWith(color: Colors.white),
-            ),
-            backgroundColor: AppColors.accentRed,
-            duration: const Duration(seconds: 4),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        ErrorHandler.show(context, e.toString(), title: 'Sign In Failed');
       }
     } finally {
       if (mounted) {
@@ -90,12 +86,13 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
     });
 
     try {
-      final credential = await AuthService.signInAnonymously();
-      if (credential != null && mounted) {
+      await AuthService.signInAnonymously();
+      if (AuthService.currentUser != null && mounted) {
         bool routeToDashboard = false;
         try {
           final userExam = await ApiService.getUserExamMe();
-          if (userExam != null && userExam.templateId == '69ab8b4165c494ac914a2c39') {
+          if (userExam != null &&
+              userExam.templateId == '69ab8b4165c494ac914a2c39') {
             await StorageService.setOnboardingComplete();
             routeToDashboard = true;
           }
@@ -107,13 +104,15 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
           if (routeToDashboard) {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(builder: (context) => const ScreenDashboardHome()),
+              CupertinoPageRoute(
+                  builder: (context) => const ScreenDashboardHome()),
               (route) => false,
             );
           } else {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(builder: (context) => const Screen2HowWeHelp()),
+              CupertinoPageRoute(
+                  builder: (context) => const Screen2HowWeHelp()),
               (route) => false,
             );
           }
@@ -121,17 +120,7 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e.toString().replaceAll('Exception: ', ''),
-              style: AppTextStyles.bodySmall.copyWith(color: Colors.white),
-            ),
-            backgroundColor: AppColors.accentRed,
-            duration: const Duration(seconds: 4),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        ErrorHandler.show(context, e.toString(), title: 'Sign In Failed');
       }
     } finally {
       if (mounted) {
@@ -149,7 +138,8 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        automaticallyImplyLeading: false, // Don't show back arrow if meant to be root
+        automaticallyImplyLeading:
+            false, // Don't show back arrow if meant to be root
       ),
       body: SafeArea(
         child: Padding(
@@ -158,7 +148,7 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Spacer(flex: 1),
-              
+
               // Logo
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -166,7 +156,7 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    'p',
+                    'E',
                     style: AppTextStyles.h1.copyWith(
                       fontSize: 80.sp,
                       color: AppColors.primaryDark,
@@ -183,9 +173,9 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
                   ),
                 ],
               ),
-              
+
               SizedBox(height: 24.h),
-              
+
               Text(
                 'Welcome Back',
                 style: AppTextStyles.h1.copyWith(
@@ -193,9 +183,9 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
                   fontSize: 24.sp,
                 ),
               ),
-              
+
               SizedBox(height: 16.h),
-              
+
               Text(
                 'Sign in to continue your learning journey and track your CAPM exam progress.',
                 textAlign: TextAlign.center,
@@ -205,83 +195,92 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
                   height: 1.5,
                 ),
               ),
-              
+
               const Spacer(flex: 1),
-              
+
               if (_isLoading)
-                const CircularProgressIndicator()
+                const CustomLoadingOverlay(message: 'Authenticating...')
               else ...[
                 // Google Login Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 56.h,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _handleSignIn(AuthService.signInWithGoogle),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.border, width: 1.5),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
+                BouncingWrapper(
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 56.h,
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          _handleSignIn(AuthService.signInWithGoogle),
+                      style: OutlinedButton.styleFrom(
+                        side:
+                            const BorderSide(color: AppColors.border, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.textPrimary,
                       ),
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.textPrimary,
-                    ),
-                    icon: Image.asset(
-                      'assets/images/google.png',
-                      height: 24.w,
-                      width: 24.w,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          width: 24.w,
-                          height: 24.w,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.g_mobiledata_rounded,
-                            color: AppColors.primary,
-                            size: 18.w,
-                          ),
-                        );
-                      },
-                    ),
-                    label: Text(
-                      'Continue with Google',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                        fontSize: 14.sp,
+                      icon: Image.asset(
+                        'assets/images/google.png',
+                        height: 24.w,
+                        width: 24.w,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 24.w,
+                            height: 24.w,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.g_mobiledata_rounded,
+                              color: AppColors.primary,
+                              size: 18.w,
+                            ),
+                          );
+                        },
+                      ),
+                      label: Text(
+                        'Continue with Google',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                          fontSize: 14.sp,
+                        ),
                       ),
                     ),
                   ),
                 ),
-                
+
                 SizedBox(height: 16.h),
-                
+
                 // Apple Login Button (Only show on iOS or Mac)
                 if (!kIsWeb && (Platform.isIOS || Platform.isMacOS))
                   Padding(
                     padding: EdgeInsets.only(top: 16.h),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 56.h,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _handleSignIn(AuthService.signInWithApple),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.border, width: 1.5),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12.r),
+                    child: BouncingWrapper(
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 56.h,
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              _handleSignIn(AuthService.signInWithApple),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(
+                                color: AppColors.border, width: 1.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            backgroundColor: Colors.black,
+                            foregroundColor: Colors.white,
                           ),
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: Icon(Icons.apple, color: Colors.white, size: 28.w),
-                        label: Text(
-                          'Continue with Apple',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                            fontSize: 14.sp,
+                          icon:
+                              Icon(Icons.apple, color: Colors.white, size: 28.w),
+                          label: Text(
+                            'Continue with Apple',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              fontSize: 14.sp,
+                            ),
                           ),
                         ),
                       ),
@@ -311,29 +310,31 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
                 SizedBox(height: 24.h),
 
                 // Guest Login Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 56.h,
-                  child: TextButton(
-                    onPressed: _handleGuestSignIn,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
+                BouncingWrapper(
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 56.h,
+                    child: TextButton(
+                      onPressed: _handleGuestSignIn,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      'Continue as Guest',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                        fontSize: 14.sp,
+                      child: Text(
+                        'Continue as Guest',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                          fontSize: 14.sp,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ],
-              
+
               const Spacer(flex: 2),
             ],
           ),
@@ -342,4 +343,3 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
     );
   }
 }
-

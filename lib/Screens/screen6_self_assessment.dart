@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screen7_exam_date.dart';
@@ -26,7 +27,7 @@ class _Screen6SelfAssessmentState extends State<Screen6SelfAssessment> {
               // Header with Back Button and Progress Bar
               Row(
                 children: [
-                   GestureDetector(
+                  GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: const Icon(
                       Icons.arrow_back,
@@ -35,7 +36,7 @@ class _Screen6SelfAssessmentState extends State<Screen6SelfAssessment> {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  
+
                   // Progress Bar
                   Expanded(
                     child: Stack(
@@ -102,13 +103,14 @@ class _Screen6SelfAssessmentState extends State<Screen6SelfAssessment> {
                     },
                     child: Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 16, horizontal: 24),
                       decoration: BoxDecoration(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isSelected 
-                              ? const Color(0xFF1E88E5) 
+                          color: isSelected
+                              ? const Color(0xFF1E88E5)
                               : Colors.white.withOpacity(0.2),
                           width: isSelected ? 2 : 1,
                         ),
@@ -138,7 +140,7 @@ class _Screen6SelfAssessmentState extends State<Screen6SelfAssessment> {
                     // User flow usually permits skipping or defaults, but let's just navigate.
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      CupertinoPageRoute(
                           builder: (_) => const Screen7ExamDate()),
                     );
                   },

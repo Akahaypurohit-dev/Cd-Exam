@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screen8_assessment_intro.dart';
+import '../widgets/bouncing_wrapper.dart';
 
 class ScreenFocusAreas extends StatefulWidget {
   const ScreenFocusAreas({super.key});
@@ -58,9 +60,10 @@ class _ScreenFocusAreasState extends State<ScreenFocusAreas> {
                 children: [
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
-                    child: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+                    child: const Icon(Icons.arrow_back,
+                        color: Colors.white, size: 28),
                   ),
-                  
+
                   // Progress Bar
                   Expanded(
                     child: Padding(
@@ -122,13 +125,14 @@ class _ScreenFocusAreasState extends State<ScreenFocusAreas> {
               // Select All Header
               Row(
                 children: [
-                   Theme(
+                  Theme(
                     data: ThemeData(unselectedWidgetColor: Colors.grey),
                     child: Checkbox(
                       value: allSelected,
                       onChanged: _toggleAll,
                       activeColor: const Color(0xFF1E88E5),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4)),
                     ),
                   ),
                   Text(
@@ -151,7 +155,7 @@ class _ScreenFocusAreasState extends State<ScreenFocusAreas> {
                   ),
                 ),
               ),
-              
+
               const SizedBox(height: 16),
 
               // List Options
@@ -163,16 +167,18 @@ class _ScreenFocusAreasState extends State<ScreenFocusAreas> {
                     onTap: () => _toggleOption(option),
                     child: Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 16, horizontal: 24),
                       decoration: BoxDecoration(
                         color: Colors.transparent, // Background transparent
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isSelected 
-                              ? Colors.white.withOpacity(0.5) // Light border when selected based on image? Or perhaps just lighter grey outline. 
-                              // Looking at image: Selection seems to trigger outline. Actually visual shows thin grey outline for unselected, maybe slightly brighter or same for selected. 
-                              // BUT, wait, the image shows "Select All" unchecked. The items below seem unselected (grey outline). 
-                              // If I look closely at image 2 (or the only image), "Select All Categories" is UNCHECKED. 
+                          color: isSelected
+                              ? Colors.white.withOpacity(
+                                  0.5) // Light border when selected based on image? Or perhaps just lighter grey outline.
+                              // Looking at image: Selection seems to trigger outline. Actually visual shows thin grey outline for unselected, maybe slightly brighter or same for selected.
+                              // BUT, wait, the image shows "Select All" unchecked. The items below seem unselected (grey outline).
+                              // If I look closely at image 2 (or the only image), "Select All Categories" is UNCHECKED.
                               // The items "I. ...", "II. ..." have thin grey borders.
                               // Let's assume standard behavior: Blue/Bright border when selected.
                               : Colors.white.withOpacity(0.2),
@@ -195,31 +201,33 @@ class _ScreenFocusAreasState extends State<ScreenFocusAreas> {
               const Spacer(),
 
               // Next Button
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: () {
-                    // Navigate to next screen
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const Screen8AssessmentIntro()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E88E5), // Blue Button
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+              BouncingWrapper(
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      // Navigate to next screen
+                      Navigator.push(
+                        context,
+                        CupertinoPageRoute(
+                            builder: (_) => const Screen8AssessmentIntro()),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1E88E5), // Blue Button
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    'Next',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                    child: Text(
+                      'Next',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

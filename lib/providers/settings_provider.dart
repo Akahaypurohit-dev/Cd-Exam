@@ -4,6 +4,7 @@ import '../services/storage_service.dart';
 import '../services/api/api_service.dart';
 import '../models/models.dart';
 import 'exam_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class SettingsState {
   final bool hapticFeedback;
@@ -105,9 +106,34 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     StorageService.setBool(StorageService.keyHaptic, value);
   }
 
-  void toggleNotifications(bool value) {
-    state = state.copyWith(notifications: value);
-    StorageService.setBool(StorageService.keyNotifications, value);
+  Future<void> toggleNotifications(bool value) async {
+    if (value) {
+      final status = await Permission.notification.request();
+      if (status.isGranted) {
+        state = state.copyWith(notifications: true);
+        StorageService.setBool(StorageService.keyNotifications, true);
+      } else if (status.isPermanentlyDenied) {
+        await openAppSettings();
+      }
+    } else {
+      state = state.copyWith(notifications: false);
+      StorageService.setBool(StorageService.keyNotifications, false);
+    }
+  }
+
+  Future<void> checkNotificationPermission() async {
+    final status = await Permission.notification.status;
+    if (status.isGranted) {
+      if (!state.notifications) {
+        state = state.copyWith(notifications: true);
+        StorageService.setBool(StorageService.keyNotifications, true);
+      }
+    } else {
+      if (state.notifications) {
+        state = state.copyWith(notifications: false);
+        StorageService.setBool(StorageService.keyNotifications, false);
+      }
+    }
   }
 
   void setDifficulty(String value) {
@@ -252,3 +278,4 @@ final settingsProvider =
     StateNotifierProvider<SettingsNotifier, SettingsState>((ref) {
   return SettingsNotifier(ref);
 });
+

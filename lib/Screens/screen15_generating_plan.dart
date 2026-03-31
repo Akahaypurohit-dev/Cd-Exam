@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screen16_study_plan.dart'; // Destination
@@ -9,7 +10,8 @@ class Screen15GeneratingPlan extends StatefulWidget {
   State<Screen15GeneratingPlan> createState() => _Screen15GeneratingPlanState();
 }
 
-class _Screen15GeneratingPlanState extends State<Screen15GeneratingPlan> with SingleTickerProviderStateMixin {
+class _Screen15GeneratingPlanState extends State<Screen15GeneratingPlan>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
 
@@ -41,7 +43,7 @@ class _Screen15GeneratingPlanState extends State<Screen15GeneratingPlan> with Si
   void _navigateToNextScreen() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const Screen16StudyPlan()),
+      CupertinoPageRoute(builder: (_) => const Screen16StudyPlan()),
     );
   }
 
@@ -54,7 +56,7 @@ class _Screen15GeneratingPlanState extends State<Screen15GeneratingPlan> with Si
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF020E21), 
+      backgroundColor: const Color(0xFF020E21),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 40.0),
@@ -82,7 +84,8 @@ class _Screen15GeneratingPlanState extends State<Screen15GeneratingPlan> with Si
                       color: const Color(0xFFE0E0E0), // Light grey track
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    alignment: Alignment.center, // Center alignment for center-out expansion
+                    alignment: Alignment
+                        .center, // Center alignment for center-out expansion
                     child: Container(
                       height: 8,
                       width: 150 * _animation.value, // Grows based on animation

@@ -13,7 +13,7 @@ class ScreenPrivacy extends StatelessWidget {
         elevation: 0,
         iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
         title: Text(
-          'prepia',
+          'Edushift',
           style: GoogleFonts.poppins(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -35,7 +35,8 @@ class ScreenPrivacy extends StatelessWidget {
             // Banner
             Container(
               width: double.infinity,
-              color: const Color(0xFF25395A), // Dark slate blue matching screenshot
+              color: const Color(
+                  0xFF25395A), // Dark slate blue matching screenshot
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,14 +53,15 @@ class ScreenPrivacy extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        'Prepia',
+                        'Edushift',
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           color: Colors.white,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(Icons.chevron_right, color: Colors.white, size: 16),
+                      const Icon(Icons.chevron_right,
+                          color: Colors.white, size: 16),
                       const SizedBox(width: 8),
                       Text(
                         'Privacy Policy',
@@ -73,7 +75,7 @@ class ScreenPrivacy extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             // Content
             Padding(
               padding: const EdgeInsets.all(24.0),
@@ -81,7 +83,7 @@ class ScreenPrivacy extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Privacy Policy for Prepia',
+                    'Privacy Policy for Edushift',
                     style: GoogleFonts.poppins(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -93,14 +95,19 @@ class ScreenPrivacy extends StatelessWidget {
                   const SizedBox(height: 8),
                   _buildMetaRow('Last Updated:', 'January 31, 2025'),
                   const SizedBox(height: 24),
-                  _buildMetaRow('For Mobile Apps:', 'Developer Name - Viktor Pesic', highlightValue: false),
+                  _buildMetaRow(
+                      'For Mobile Apps:', 'Developer Name - Viktor Pesic',
+                      highlightValue: false),
                   const SizedBox(height: 8),
-                  _buildMetaRow('For Web Apps:', 'Company Name - Prepia', highlightValue: false),
+                  _buildMetaRow('For Web Apps:', 'Company Name - Edushift',
+                      highlightValue: false),
                   const SizedBox(height: 8),
-                  _buildMetaRowList('Website:', 'https://prepia.com', isLink: true),
+                  _buildMetaRowList('Website:', 'https://Edushift.com',
+                      isLink: true),
                   const SizedBox(height: 8),
-                  _buildMetaRowList('Contact Email:', 'info@prepia.com', isLink: true),
-                  
+                  _buildMetaRowList('Contact Email:', 'info@Edushift.com',
+                      isLink: true),
+
                   const SizedBox(height: 32),
                   Text(
                     '1. INFORMATION WE COLLECT',
@@ -138,7 +145,8 @@ class ScreenPrivacy extends StatelessWidget {
     );
   }
 
-  Widget _buildMetaRow(String label, String value, {bool highlightValue = false}) {
+  Widget _buildMetaRow(String label, String value,
+      {bool highlightValue = false}) {
     return Text.rich(
       TextSpan(
         children: [
@@ -154,7 +162,9 @@ class ScreenPrivacy extends StatelessWidget {
             text: value,
             style: GoogleFonts.poppins(
               fontSize: 16,
-              color: highlightValue ? const Color(0xFF2563EB) : const Color(0xFF475569),
+              color: highlightValue
+                  ? const Color(0xFF2563EB)
+                  : const Color(0xFF475569),
             ),
           ),
         ],
@@ -180,7 +190,8 @@ class ScreenPrivacy extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 16,
               color: isLink ? const Color(0xFF2563EB) : const Color(0xFF475569),
-              decoration: isLink ? TextDecoration.underline : TextDecoration.none,
+              decoration:
+                  isLink ? TextDecoration.underline : TextDecoration.none,
             ),
           ),
         ),

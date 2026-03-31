@@ -7,7 +7,8 @@ class Screen11TrackAcrossApps extends StatefulWidget {
   const Screen11TrackAcrossApps({super.key});
 
   @override
-  State<Screen11TrackAcrossApps> createState() => _Screen11TrackAcrossAppsState();
+  State<Screen11TrackAcrossApps> createState() =>
+      _Screen11TrackAcrossAppsState();
 }
 
 class _Screen11TrackAcrossAppsState extends State<Screen11TrackAcrossApps> {
@@ -30,7 +31,8 @@ class _Screen11TrackAcrossAppsState extends State<Screen11TrackAcrossApps> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
       child: Column(
         children: [
           const SizedBox(height: 24),
@@ -44,55 +46,63 @@ class _Screen11TrackAcrossAppsState extends State<Screen11TrackAcrossApps> {
           ),
           const SizedBox(height: 8),
           // Subtitle
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: Text(
-              'We use this solely to understand how you found us and to tailor your experience. No other information is collected.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
-                height: 1.5,
+          Text(
+            'We use this solely to understand how you found us and to tailor your experience. No other information is collected.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+              height: 1.5,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // perfectly centered, responsive Image with ShaderMask
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24.0),
+                child: ShaderMask(
+                  shaderCallback: (Rect bounds) {
+                    return const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.white,
+                        Colors.white,
+                        Colors.transparent
+                      ],
+                      stops: [0.0, 0.1, 0.9, 1.0],
+                    ).createShader(bounds);
+                  },
+                  blendMode: BlendMode.dstIn,
+                  child: ShaderMask(
+                    shaderCallback: (Rect bounds) {
+                      return const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Colors.transparent,
+                          Colors.white,
+                          Colors.white,
+                          Colors.transparent
+                        ],
+                        stops: [0.0, 0.1, 0.9, 1.0],
+                      ).createShader(bounds);
+                    },
+                    blendMode: BlendMode.dstIn,
+                    child: Image.asset(
+                      'assets/images/m2.png',
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 48),
-
-          // Illustration Placeholder
-          Container(
-            height: 300,
-            width: double.infinity,
-            margin: const EdgeInsets.symmetric(horizontal: 24),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight.withOpacity(0.4), // Light blue tint
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.insert_chart_outlined,
-                  size: 80,
-                  color: AppColors.primary.withOpacity(0.5),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Illustration Area',
-                  style: AppTextStyles.bodyLarge.copyWith(
-                    color: AppColors.primary.withOpacity(0.5),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '(Add your asset here)',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(height: 24),
         ],
       ),
     );

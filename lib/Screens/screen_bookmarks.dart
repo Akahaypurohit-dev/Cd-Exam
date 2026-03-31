@@ -87,7 +87,8 @@ class _ScreenBookmarksState extends ConsumerState<ScreenBookmarks> {
                   onUnbookmark: () {
                     HapticHelper.lightImpact();
                     ref
-                        .read(bookmarkStatusProvider(bookmark.question.id).notifier)
+                        .read(bookmarkStatusProvider(bookmark.question.id)
+                            .notifier)
                         .toggle();
                   },
                 ),
@@ -139,6 +140,7 @@ class _QuestionCardState extends State<_QuestionCard> {
     try {
       await for (final response in AiService.streamExplain(
           AiExplainRequest(questionId: widget.question.id))) {
+        debugPrint('Chunk: ${response.text}');
         if (mounted) {
           setState(() {
             _aiExplanation += response.text;
@@ -182,10 +184,11 @@ class _QuestionCardState extends State<_QuestionCard> {
             children: [
               Flexible(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isDark 
-                        ? AppColors.primary.withOpacity(0.1) 
+                    color: isDark
+                        ? AppColors.primary.withOpacity(0.1)
                         : const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -194,7 +197,9 @@ class _QuestionCardState extends State<_QuestionCard> {
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? AppColors.primaryLight : const Color(0xFF2563EB),
+                      color: isDark
+                          ? AppColors.primaryLight
+                          : const Color(0xFF2563EB),
                     ),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
@@ -219,7 +224,8 @@ class _QuestionCardState extends State<_QuestionCard> {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: isDark ? AppColors.darkTextPrimary : const Color(0xFF1E293B),
+              color:
+                  isDark ? AppColors.darkTextPrimary : const Color(0xFF1E293B),
             ),
           ),
           const SizedBox(height: 16),
@@ -234,7 +240,9 @@ class _QuestionCardState extends State<_QuestionCard> {
                         shape: BoxShape.circle,
                         color: opt.key == widget.question.correctAnswer
                             ? const Color(0xFF10B981)
-                            : (isDark ? AppColors.darkBorder : const Color(0xFFF1F5F9)),
+                            : (isDark
+                                ? AppColors.darkBorder
+                                : const Color(0xFFF1F5F9)),
                       ),
                       child: Center(
                         child: Text(
@@ -244,7 +252,9 @@ class _QuestionCardState extends State<_QuestionCard> {
                             fontWeight: FontWeight.bold,
                             color: opt.key == widget.question.correctAnswer
                                 ? Colors.white
-                                : (isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B)),
+                                : (isDark
+                                    ? AppColors.darkTextSecondary
+                                    : const Color(0xFF64748B)),
                           ),
                         ),
                       ),
@@ -257,7 +267,9 @@ class _QuestionCardState extends State<_QuestionCard> {
                           fontSize: 13,
                           color: opt.key == widget.question.correctAnswer
                               ? const Color(0xFF059669)
-                              : (isDark ? AppColors.darkTextSecondary : const Color(0xFF475569)),
+                              : (isDark
+                                  ? AppColors.darkTextSecondary
+                                  : const Color(0xFF475569)),
                           fontWeight: opt.key == widget.question.correctAnswer
                               ? FontWeight.w600
                               : FontWeight.normal,
@@ -309,9 +321,14 @@ class _QuestionCardState extends State<_QuestionCard> {
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkCardBackground : const Color(0xFFF8FAFC),
+                color: isDark
+                    ? AppColors.darkCardBackground
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: isDark ? AppColors.darkBorder : const Color(0xFFE2E8F0)),
+                border: Border.all(
+                    color: isDark
+                        ? AppColors.darkBorder
+                        : const Color(0xFFE2E8F0)),
               ),
               child: _aiExplanation.isEmpty && _isExplaining
                   ? const Center(
@@ -324,8 +341,10 @@ class _QuestionCardState extends State<_QuestionCard> {
                       data: _aiExplanation,
                       styleSheet: MarkdownStyleSheet(
                         p: GoogleFonts.poppins(
-                            fontSize: 13, 
-                            color: isDark ? AppColors.darkTextSecondary : const Color(0xFF334155)),
+                            fontSize: 13,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : const Color(0xFF334155)),
                       ),
                     ),
             ),

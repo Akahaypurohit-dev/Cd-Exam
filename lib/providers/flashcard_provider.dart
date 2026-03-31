@@ -6,3 +6,4 @@ import '../services/api/api_service.dart';
 final dailyFlashcardsProvider = FutureProvider<List<dynamic>>((ref) async {
   return await ApiService.getDailyFlashcards();
 });
+

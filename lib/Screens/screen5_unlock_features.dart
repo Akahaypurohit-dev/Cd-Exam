@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../config/app_text_styles.dart';
@@ -65,7 +66,7 @@ class _Screen5UnlockFeaturesState extends State<Screen5UnlockFeatures> {
                       GestureDetector(
                         onTap: () => Navigator.pushReplacement(
                           context,
-                          MaterialPageRoute(
+                          CupertinoPageRoute(
                               builder: (_) => const Screen6AssessmentWelcome()),
                         ),
                         child: const Icon(Icons.close,

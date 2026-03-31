@@ -54,3 +54,4 @@ class BookmarkStatusNotifier extends StateNotifier<AsyncValue<bool>> {
 final bookmarkStatusProvider = StateNotifierProvider.family<BookmarkStatusNotifier, AsyncValue<bool>, String>((ref, id) {
   return BookmarkStatusNotifier(id, ref);
 });
+
