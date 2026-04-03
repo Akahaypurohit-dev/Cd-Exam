@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'screen15_study_plan.dart';
 import '../providers/settings_provider.dart';
-import '../providers/exam_provider.dart';
 import '../services/api/api_service.dart';
 import '../models/models.dart';
 
@@ -44,31 +43,8 @@ class _Screen14GeneratingPlanState extends ConsumerState<Screen14GeneratingPlan>
     try {
       final settings = ref.read(settingsProvider);
 
-      // Get all subjects to map focus areas to IDs
-      List<String> focusAreaIds = [];
-      if (settings.focusCategories.isNotEmpty) {
-        try {
-          final subjects = await ref.read(userSubjectsProvider.future);
-          for (final categoryStr in settings.focusCategories) {
-            final matchedSubject = subjects.firstWhere(
-              (s) => s.name.toLowerCase() == categoryStr.toLowerCase(),
-              orElse: () => Subject(
-                  id: categoryStr, name: categoryStr, slug: '', weightage: 0),
-            );
-            // Backend expects slugs (e.g. 'project-mgmt-fundamentals'), not MongoDB IDs
-            final slug = matchedSubject.slug.isNotEmpty
-                ? matchedSubject.slug
-                : categoryStr.toLowerCase().replaceAll(' ', '-');
-            focusAreaIds.add(slug);
-          }
-        } catch (e) {
-          debugPrint('⚠️ Could not fetch subjects to map slugs: $e');
-          // Fallback: convert the category string to a slug ourselves
-          focusAreaIds = settings.focusCategories
-              .map((s) => s.toLowerCase().replaceAll(' ', '-'))
-              .toList();
-        }
-      }
+      // The focusAreas selected in the Focus Areas screen are already stored as IDs
+      List<String> focusAreaIds = List<String>.from(settings.focusCategories);
 
       // Create preferences map expected by the UserInfo model and backend
       final profile = UserExamProfile(

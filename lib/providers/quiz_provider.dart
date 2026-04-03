@@ -150,6 +150,12 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
           );
           
           if (existingAttempt != null) {
+            final status = existingAttempt['status']?.toString().toLowerCase();
+            final isCompleted = status == 'completed' || status == 'submitted' || status == 'evaluated';
+            if (isCompleted) {
+               throw Exception('ATTEMPT_DAILY_LIMIT_REACHED');
+            }
+
             final sessionId = existingAttempt['_id'] ?? existingAttempt['id'];
             if (sessionId != null) {
               final sessionData = await ApiService.getAttemptById(sessionId.toString());
@@ -163,6 +169,9 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
           }
         } catch (recoveryError) {
           debugPrint('❌ Failed to recover existing session: $recoveryError');
+          if (recoveryError.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED')) {
+            throw Exception('ATTEMPT_DAILY_LIMIT_REACHED');
+          }
         }
       }
 
@@ -232,8 +241,7 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
     try {
       final sessionData = await ApiService.startAttempt(
         AttemptStartBody(
-          mode: 'PRACTICE',
-          totalQuestions: 20, // Daily quiz: 20 questions
+          templateId: '69ab8b4165c494ac914a2c39',
         ).toJson(),
       );
       // Pass raw sessionData to fromJson
@@ -253,6 +261,49 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       state = AsyncValue.data(session);
       await _saveLocalSession(session);
     } catch (e, stack) {
+      if (e.toString().contains('429')) {
+        debugPrint('⚠️ 429 Handle: Recovering existing session for template: 69ab8b4165c494ac914a2c39');
+        try {
+          final history = await ApiService.getQuizHistory(
+            examId: examId,
+            page: 1,
+            limit: 50,
+            completedOnly: false,
+          );
+          
+          final existingAttempt = history.firstWhere(
+            (attempt) => 
+               attempt is Map<String, dynamic> && 
+               attempt['templateId'] == '69ab8b4165c494ac914a2c39',
+            orElse: () => null,
+          );
+          
+          if (existingAttempt != null) {
+            final status = existingAttempt['status']?.toString().toLowerCase();
+            final isCompleted = status == 'completed' || status == 'submitted' || status == 'evaluated';
+            if (isCompleted) {
+               throw Exception('ATTEMPT_DAILY_LIMIT_REACHED');
+            }
+
+            final sessionId = existingAttempt['_id'] ?? existingAttempt['id'];
+            if (sessionId != null) {
+              final sessionData = await ApiService.getAttemptById(sessionId.toString());
+              final session = QuizSession.fromJson(sessionData);
+              _activeAttemptId = session.id;
+              state = AsyncValue.data(session);
+              await _saveLocalSession(session);
+              debugPrint('✅ Recovered existing session: $_activeAttemptId');
+              return;
+            }
+          }
+        } catch (recoveryError) {
+          debugPrint('❌ Failed to recover existing session: $recoveryError');
+          if (recoveryError.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED')) {
+            throw Exception('ATTEMPT_DAILY_LIMIT_REACHED');
+          }
+        }
+      }
+
       if (e.toString().contains('INSUFFICIENT_QUESTIONS') || e.toString().contains('422') || e.toString().contains('NaN') || e.toString().contains('INVALID_ID')) {
         debugPrint('⚠️ Server error logic (INSUFFICIENT_QUESTIONS or NaN/422/INVALID_ID). Falling back to static simulation to allow immediate access.');
         await startStaticCbtSimulation();
@@ -504,6 +555,7 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         _ref.invalidate(streakStatsProvider);
         _ref.invalidate(subjectAnalyticsProvider);
         _ref.invalidate(difficultyBreakdownProvider);
+        _ref.invalidate(quizHistoryProvider);
         debugPrint(
             '✅ Stats providers invalidated after guest local completion');
         return guestSession;
@@ -566,6 +618,7 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       _ref.invalidate(streakStatsProvider);
       _ref.invalidate(subjectAnalyticsProvider);
       _ref.invalidate(difficultyBreakdownProvider);
+      _ref.invalidate(quizHistoryProvider);
       debugPrint('✅ Stats providers invalidated after quiz submit');
 
       return completedSession;
@@ -655,6 +708,102 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       state = AsyncValue.data(session);
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
+    }
+  }
+
+  /// Resume a previously in-progress quiz session
+  Future<void> resumeQuiz(String attemptId, WidgetRef ref) async {
+    state = const AsyncValue.loading();
+    try {
+      // 1. Fetch attempt from backend
+      final sessionData = await ApiService.getAttemptById(attemptId);
+      final session = QuizSession.fromJson(sessionData);
+
+      _activeAttemptId = session.id;
+      state = AsyncValue.data(session);
+      await _saveLocalSession(session);
+
+      // 2. Identify the active question to resume at
+      int resumeIndex = 0;
+      
+      // Try to find active question ID from the backend response
+      String? activeQId = sessionData['activeQuestionId'] ?? 
+                          sessionData['currentQuestionId'] ?? 
+                          sessionData['lastQuestionId'] ??
+                          sessionData['lastVisitedQuestionId'];
+                          
+      if (activeQId == null && sessionData['data'] is Map) {
+        final dataMap = sessionData['data'] as Map;
+        activeQId = dataMap['activeQuestionId'] ?? 
+                    dataMap['currentQuestionId'] ?? 
+                    dataMap['lastQuestionId'] ??
+                    dataMap['lastVisitedQuestionId'];
+        
+        final attemptMap = dataMap['attempt'] ?? dataMap;
+        if (attemptMap is Map && activeQId == null) {
+          activeQId = attemptMap['activeQuestionId'] ??
+                      attemptMap['currentQuestionId'] ??
+                      attemptMap['lastQuestionId'] ??
+                      attemptMap['lastVisitedQuestionId'];
+        }
+      }
+
+      if (activeQId != null) {
+        final idx = session.questions.indexWhere((q) => q.id == activeQId);
+        if (idx != -1) {
+          resumeIndex = idx;
+        }
+      } else {
+        // Fallback: Find the last answered question or first unanswered
+        for (int i = 0; i < session.questions.length; i++) {
+          final q = session.questions[i];
+          final answer = session.answers.firstWhere(
+            (a) => a.questionId == q.id,
+            orElse: () => SubmittedAnswer(questionId: q.id),
+          );
+          if (answer.selectedOption == null) {
+            resumeIndex = i;
+            break; // Stop at the very first unanswered question
+          }
+        }
+        // If all questions are answered but the quiz isn't submitted, default to the last question
+        if (resumeIndex == 0 && session.questions.isNotEmpty) {
+          // Quick check in case all were answered implicitly
+          final allAnswered = session.questions.every((q) =>
+              session.answers.any((a) => a.questionId == q.id && a.selectedOption != null));
+          if (allAnswered) {
+            resumeIndex = session.questions.length - 1;
+          }
+        }
+      }
+
+      // 3. Setup context lists and index for the CBT screen
+      final Set<String> visited = {};
+      final Set<String> marked = {};
+      
+      for (int i = 0; i < session.questions.length; i++) {
+        final q = session.questions[i];
+        if (i <= resumeIndex) {
+          visited.add(q.id);
+        }
+        // Assuming there isn't a robust 'marked for review' server field natively synced right now 
+        // local caching has likely dropped, but if there's any state we'd extract it here.
+      }
+
+      ref.read(visitedQuestionsProvider.notifier).state = visited;
+      ref.read(markedForReviewProvider.notifier).state = marked;
+      ref.read(currentQuestionIndexProvider.notifier).state = resumeIndex;
+
+      // Make sure local storage is in sync so reload/back respects the session
+      StorageService.saveCbtState(
+        visited.toList(),
+        marked.toList(),
+        resumeIndex,
+      );
+
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
+      rethrow;
     }
   }
 }

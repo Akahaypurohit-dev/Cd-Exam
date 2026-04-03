@@ -18,7 +18,8 @@ import '../widgets/bouncing_wrapper.dart';
 
 class ScreenCbtAssessment extends ConsumerStatefulWidget {
   final String title;
-  const ScreenCbtAssessment({super.key, this.title = 'Assessment'});
+  final String? templateId;
+  const ScreenCbtAssessment({super.key, this.title = 'Assessment', this.templateId});
 
   @override
   ConsumerState<ScreenCbtAssessment> createState() =>
@@ -56,7 +57,11 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       if (!restored || quizSession == null || quizSession.questions.isEmpty) {
         final examId = ref.read(currentExamIdProvider);
         if (examId != null) {
-          await quizNotifier.startQuiz(examId: examId);
+          if (widget.templateId != null) {
+            await quizNotifier.startQuiz(examId: examId, templateId: widget.templateId);
+          } else {
+            await quizNotifier.startQuiz(examId: examId);
+          }
         } else {
           await quizNotifier.startStaticCbtSimulation();
         }
@@ -163,16 +168,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       _localSelectedOptionId = optionId;
     });
     // In actual CBT, you may cache, but saving strictly happens on "Save & Next"
-    final currentIndex = ref.read(currentQuestionIndexProvider);
-    final session = ref.read(quizSessionProvider).value;
-    if (session != null) {
-      final currentQuestion = session.questions[currentIndex];
-      ref.read(quizSessionProvider.notifier).submitAnswer(
-            questionId: currentQuestion.id,
-            answer: optionId,
-            timeSpent: 1,
-          );
-    }
+    // Option is tracked locally but not submitted to state/backend yet.
   }
 
   void _markVisited(String questionId) {
@@ -226,6 +222,26 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
   }
 
   void _saveAndNext(QuizSession session, int currentIndex) {
+    final currentQuestion = session.questions[currentIndex];
+    if (_localSelectedOptionId != null) {
+      ref.read(quizSessionProvider.notifier).submitAnswer(
+            questionId: currentQuestion.id,
+            answer: _localSelectedOptionId!,
+            timeSpent: 1,
+          );
+      // If this question was previously marked for review but the user has
+      // now answered it and pressed "Save & Next", remove the review mark
+      // so it shows as green (answered) in the palette and counts as answered.
+      final marked = ref.read(markedForReviewProvider);
+      if (marked.contains(currentQuestion.id)) {
+        ref.read(markedForReviewProvider.notifier).update((state) {
+          final newState = Set<String>.from(state);
+          newState.remove(currentQuestion.id);
+          return newState;
+        });
+        _saveCbtState();
+      }
+    }
     _goToQuestion(currentIndex + 1, session);
   }
 
@@ -249,11 +265,23 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       return newState;
     });
     _saveCbtState();
+    
+    if (_localSelectedOptionId != null) {
+      ref.read(quizSessionProvider.notifier).submitAnswer(
+            questionId: currentQuestion.id,
+            answer: _localSelectedOptionId!,
+            timeSpent: 1,
+          );
+    }
+    
     // Jump to next
     await _goToQuestion(currentIndex + 1, session);
   }
 
   Future<bool> _onWillPop() async {
+    // Invalidate history so this attempt immediately shows as "IN PROGRESS".
+    ref.invalidate(quizHistoryProvider);
+    ref.invalidate(dashboardStatsProvider); // Also refresh dashboard recent activity
     return true;
   }
 
@@ -289,6 +317,14 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       final currentQuestion = preSubmitSession.questions[currentIndex];
       final now = DateTime.now();
       final timeDelta = now.difference(_lastInteractionTime).inSeconds;
+
+      if (_localSelectedOptionId != null) {
+        ref.read(quizSessionProvider.notifier).submitAnswer(
+              questionId: currentQuestion.id,
+              answer: _localSelectedOptionId!,
+              timeSpent: timeDelta,
+            );
+      }
 
       // Persist final answer + time for the last question before submission.
       // toQuestionId is null here; the provider will use fromQuestionId as fallback.
@@ -340,8 +376,22 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
     if (!context.mounted || completedSession == null) return;
 
     final totalTime = completedSession.durationSecondsValue;
-    final correctCount = completedSession.correctAnswersCount;
-    final incorrectCount = completedSession.wrongAnswersCount;
+    
+    final questionResults = _buildQuestionResults(completedSession);
+
+    int correctCount = 0;
+    int incorrectCount = 0;
+    int skippedCount = 0;
+
+    for (var q in questionResults) {
+      if (q.isSkipped) {
+        skippedCount++;
+      } else if (q.isCorrect) {
+        correctCount++;
+      } else {
+        incorrectCount++;
+      }
+    }
 
     Navigator.pushReplacement(
       context,
@@ -350,7 +400,8 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
           totalTime: totalTime,
           correctAnswers: correctCount,
           incorrectAnswers: incorrectCount,
-          questions: _buildQuestionResults(completedSession!),
+          skippedAnswers: skippedCount,
+          questions: questionResults,
         ),
       ),
     );
@@ -372,6 +423,11 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       String? selectedOpt =
           serverQ?.selectedOption ?? userAnswer.selectedOption;
 
+      // A question is only skipped if it has no answer.
+      // If the user marked it for review BUT also selected an answer,
+      // it counts as answered (green), not skipped.
+      final isSkipped = selectedOpt == null;
+
       // Backend may return option TEXT instead of A/B/C/D keys.
       if (selectedOpt != null &&
           !question.options.any((o) => o.key == selectedOpt) &&
@@ -385,11 +441,10 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
             question.options.firstWhere((o) => o.text == correctOpt).key;
       }
 
-      final isCorrect = serverQ?.isCorrect ??
-          (selectedOpt != null && selectedOpt == correctOpt);
-      final explanation = serverQ?.explanation ??
-          question.explanation ??
-          'No explanation available';
+      bool isCorrect = false;
+      if (!isSkipped && selectedOpt != null) {
+        isCorrect = (selectedOpt == correctOpt);
+      }
 
       return QuestionResult(
         id: question.id,
@@ -397,8 +452,11 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
         correctOptionId: correctOpt,
         selectedOptionId: selectedOpt,
         isCorrect: isCorrect,
-        isSaved: false,
-        explanation: explanation,
+        isSkipped: isSkipped,
+        isSaved: selectedOpt != null,
+        explanation: serverQ?.explanation ??
+            question.explanation ??
+            'No explanation available',
         options: question.options
             .map((opt) => QuestionOption(id: opt.key, text: opt.text))
             .toList(),
@@ -446,20 +504,9 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
             appBar: _buildAppBar(session, currentIndex),
             body: Stack(
               children: [
-                // Global gradient background
+                // Global background
                 Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [0.0, 0.45, 1.0],
-                      colors: [
-                        AppColors.primaryLight,
-                        Color(0xFFEFEEE9),
-                        Colors.white,
-                      ],
-                    ),
-                  ),
+                  color: const Color(0xFFF8FAFC),
                 ),
                 LayoutBuilder(
               builder: (context, constraints) {
@@ -578,7 +625,11 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    e.toString().replaceAll('Exception:', ''),
+                    e.toString().contains('429') || e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED')
+                      ? 'Daily limit reached (1 per day).' 
+                      : (e.toString().contains('This session is still in progress')
+                          ? 'This session is already in progress. Please check your history.'
+                          : e.toString().replaceAll('Exception:', '')),
                     textAlign: TextAlign.center,
                     style:
                         GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
@@ -588,9 +639,19 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                     onPressed: () {
                       final examId = ref.read(currentExamIdProvider);
                       if (examId != null) {
-                        ref
-                            .read(quizSessionProvider.notifier)
-                            .startQuiz(examId: examId);
+                        if (widget.templateId == '69ab8b4165c494ac914a2c39') {
+                          ref
+                              .read(quizSessionProvider.notifier)
+                              .startDailyQuiz(examId: examId);
+                        } else if (widget.templateId != null) {
+                          ref
+                              .read(quizSessionProvider.notifier)
+                              .startQuiz(examId: examId, templateId: widget.templateId);
+                        } else {
+                          ref
+                              .read(quizSessionProvider.notifier)
+                              .startQuiz(examId: examId);
+                        }
                       } else {
                         ref
                             .read(quizSessionProvider.notifier)
@@ -616,10 +677,11 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
     final currentQuestionId = session.questions[currentIndex].id;
 
     return AppBar(
-      backgroundColor: const Color(0xFF333333), // Dark grey like reference
+      backgroundColor: Colors.white,
       elevation: 0,
+      iconTheme: const IconThemeData(color: Colors.black87),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        icon: const Icon(Icons.arrow_back),
         onPressed: () => _onWillPop().then((shouldPop) {
           if (shouldPop && context.mounted) {
             Navigator.pop(context);
@@ -628,7 +690,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       ),
       title: Text(
         widget.title,
-        style: GoogleFonts.poppins(color: Colors.white, fontSize: 16),
+        style: GoogleFonts.poppins(color: Colors.black87, fontSize: 16, fontWeight: FontWeight.w600),
       ),
       actions: [
         Consumer(
@@ -640,7 +702,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
             return IconButton(
               icon: Icon(
                 isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                color: Colors.white,
+                color: isBookmarked ? AppColors.primary : Colors.black54,
               ),
               tooltip: isBookmarked ? 'Remove Bookmark' : 'Bookmark Question',
               onPressed: () {
@@ -654,23 +716,31 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
         Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                const Icon(Icons.access_time, color: Colors.white, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  'Time Left: $_timerText',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.timer_outlined, color: Color(0xFFEF4444), size: 16),
+                  const SizedBox(width: 6),
+                  Text(
+                    _timerText,
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFFEF4444),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.apps, color: Colors.white),
+          icon: const Icon(Icons.grid_view_rounded, color: Colors.black54),
           onPressed: () {
             _scaffoldKey.currentState?.openEndDrawer();
           },
@@ -840,16 +910,17 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                       onPressed: () => _markForReview(session, currentIndex),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: Color(0xFF70428B)),
+                        side: const BorderSide(color: Color(0xFF8B5CF6)),
+                        backgroundColor: const Color(0xFF8B5CF6).withOpacity(0.05),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                       child: Text(
                         'Mark/Review',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
-                            color: const Color(0xFF70428B),
-                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF8B5CF6),
+                            fontWeight: FontWeight.w600,
                             fontSize: 13),
                       ),
                     ),
@@ -858,19 +929,18 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: BouncingWrapper(
-                    child: OutlinedButton(
+                    child: TextButton(
                       onPressed: () => _clearResponse(session, currentIndex),
-                      style: OutlinedButton.styleFrom(
+                      style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(color: Colors.grey.shade400),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                       child: Text(
-                        'Clear',
+                        'Clear Answer',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
-                            color: Colors.black87,
+                            color: const Color(0xFF64748B),
                             fontWeight: FontWeight.w500,
                             fontSize: 13),
                       ),
@@ -891,11 +961,11 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                           ? null
                           : () => _saveAndNext(session, currentIndex),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF67B437),
+                        backgroundColor: AppColors.primary,
                         disabledBackgroundColor: Colors.grey.shade300,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                            borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
                       child: Text(
@@ -916,10 +986,10 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                       child: ElevatedButton(
                         onPressed: _showSubmitConfirmation,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF4DB6AC),
+                          backgroundColor: const Color(0xFF10B981),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
+                              borderRadius: BorderRadius.circular(12)),
                           elevation: 0,
                         ),
                         child: Text(

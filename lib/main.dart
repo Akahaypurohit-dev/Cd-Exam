@@ -4,9 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'firebase_options.dart';
 import 'package:cd_exam/config/app_theme.dart';
-import 'screens/welcome_screen.dart';
-import 'screens/screen2_how_we_help.dart';
-import 'screens/screen_daily_streak_flashcards.dart';
+import 'screens/screen6_assessment_welcome.dart';
 import 'screens/screen18_dashboard.dart';
 
 import 'services/storage_service.dart';
@@ -84,7 +82,6 @@ class MyApp extends ConsumerWidget {
   }
 
   Widget _buildHomeScreen(WidgetRef ref) {
-    final hasTappedGetStarted = ref.watch(hasTappedGetStartedProvider);
     final bool localIsOnboardingComplete =
         StorageService.isOnboardingComplete();
 
@@ -99,8 +96,7 @@ class MyApp extends ConsumerWidget {
     return authState.when(
       data: (user) {
         if (user == null) {
-          if (!hasTappedGetStarted) return const WelcomeScreen();
-          return const Screen2HowWeHelp();
+          return const Screen6AssessmentWelcome();
         }
 
         final userInfoAsync = ref.watch(userInfoProvider);
@@ -115,35 +111,29 @@ class MyApp extends ConsumerWidget {
                   }
                   return _routeToMainApp(ref);
                 }
-                if (!hasTappedGetStarted) return const WelcomeScreen();
-                return const Screen2HowWeHelp();
+                return const Screen6AssessmentWelcome();
               },
               loading: () {
-                if (!hasTappedGetStarted) return const WelcomeScreen();
-                return const Screen2HowWeHelp();
+                return const Screen6AssessmentWelcome();
               },
               error: (_, __) {
                 if (profile?.onboardingCompleted == true) {
                   return _routeToMainApp(ref);
                 }
-                if (!hasTappedGetStarted) return const WelcomeScreen();
-                return const Screen2HowWeHelp();
+                return const Screen6AssessmentWelcome();
               },
             );
           },
           loading: () {
-            if (!hasTappedGetStarted) return const WelcomeScreen();
-            return const Screen2HowWeHelp();
+            return const Screen6AssessmentWelcome();
           },
           error: (_, __) {
-            if (!hasTappedGetStarted) return const WelcomeScreen();
-            return const Screen2HowWeHelp();
+            return const Screen6AssessmentWelcome();
           },
         );
       },
       loading: () {
-        if (!hasTappedGetStarted) return const WelcomeScreen();
-        return const Screen2HowWeHelp();
+        return const Screen6AssessmentWelcome();
       },
       error: (_, __) => const Scaffold(
         body: Center(child: Text('Error loading auth state')),
@@ -154,23 +144,18 @@ class MyApp extends ConsumerWidget {
   /// Dashboard vs daily streak — requires Firebase user + profile load.
   Widget _routeToMainApp(WidgetRef ref) {
     final authState = ref.watch(authStateProvider);
-    final bool showDailyFlashcards = StorageService.shouldShowDailyFlashcards();
 
     return authState.when(
       data: (user) {
         if (user == null) {
-          return const WelcomeScreen();
+          return const Screen6AssessmentWelcome();
         }
 
         final userInfoAsync = ref.watch(userInfoProvider);
 
         return userInfoAsync.when(
           data: (_) {
-            if (showDailyFlashcards) {
-              return const DailyStreakFlashcardsScreen();
-            } else {
-              return const Screen18Dashboard();
-            }
+            return const Screen18Dashboard();
           },
           loading: () => const Scaffold(
             body: Center(child: CircularProgressIndicator()),

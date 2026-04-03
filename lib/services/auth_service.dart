@@ -409,16 +409,6 @@ class AuthService {
               hasUserRole = roleData == 'user';
             }
             await SecureStorageService.saveHasUserRole(hasUserRole);
-            
-            if (hasUserRole) {
-              // Trigger system-day tracking non-blocking
-              ApiService.trackSystemDay().catchError((e) {
-                debugPrint('⚠️ System day tracking failed quietly: $e');
-                return <String, dynamic>{};
-              });
-            } else {
-              debugPrint('ℹ️ User lacks "user" role. Skipping system-day tracking to avoid 403.');
-            }
             return true;
           }
         }

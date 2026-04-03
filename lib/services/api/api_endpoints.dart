@@ -70,8 +70,6 @@ class ApiEndpoints {
   // Admin Endpoints
   // ==========================================================================
 
-  static const String adminSystemDayActive = 'system-day/active';
-  static const String adminSystemDayToday = 'system-day/today';
 
   static const String adminExams = 'exams';
   static String adminExamById(String id) => 'exams/$id';

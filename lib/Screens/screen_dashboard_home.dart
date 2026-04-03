@@ -159,53 +159,22 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                     // Action Buttons
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        children: [
-                          Expanded(
-                              child: FadeInLeft(
-                                duration: const Duration(milliseconds: 600),
-                                delay: const Duration(milliseconds: 200),
-                                child: BouncingWrapper(
-                                child: GestureDetector(
-                                  onTap: () {
-                                    HapticHelper.lightImpact();
-                                    // Navigate to Daily Quiz
-                                  },
-                                  child: _buildActionButton(
-                                    'Daily Quiz',
-                                    AppColors.primary,
-                                    Colors.white,
-                                  ),
-                                ),
-                              ),
+                      child: FadeInUp(
+                        duration: const Duration(milliseconds: 600),
+                        delay: const Duration(milliseconds: 200),
+                        child: BouncingWrapper(
+                          child: GestureDetector(
+                            onTap: () {
+                              HapticHelper.lightImpact();
+                              // Navigate to Daily Quiz
+                            },
+                            child: _buildActionButton(
+                              'Daily Quiz',
+                              AppColors.primary,
+                              Colors.white,
                             ),
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                              child: FadeInRight(
-                                duration: const Duration(milliseconds: 600),
-                                delay: const Duration(milliseconds: 200),
-                                child: BouncingWrapper(
-                                child: GestureDetector(
-                                  onTap: () {
-                                    HapticHelper.lightImpact();
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            const ScreenAiChat(),
-                                      ),
-                                    );
-                                  },
-                                  child: _buildActionButton(
-                                    'AI Chat',
-                                    const Color(0xFF7C3AED),
-                                    Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
 

@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:cd_exam/Screens/screen18_dashboard.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:cd_exam/config/app_text_styles.dart';
-import 'screen_daily_streak_flashcards.dart';
 import '../models/models.dart';
 import '../services/api/api_service.dart';
 import '../services/storage_service.dart';
@@ -83,20 +82,11 @@ class _Screen16PremiumPlanState extends State<Screen16PremiumPlan> {
                             '⚠️ Premium screen: could not sync onboarding to server: $e');
                       }
                       if (!mounted) return;
-                      if (StorageService.shouldShowDailyFlashcards()) {
-                        Navigator.pushReplacement(
-                          context,
-                          CupertinoPageRoute(
-                              builder: (context) =>
-                                  const DailyStreakFlashcardsScreen()),
-                        );
-                      } else {
                         Navigator.pushReplacement(
                           context,
                           CupertinoPageRoute(
                               builder: (context) => const Screen18Dashboard()),
                         );
-                      }
                     },
                     child: const Icon(Icons.close,
                         size: 28, color: AppColors.primaryDark),

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../config/app_colors.dart';
 import '../services/api/api_service.dart';
-import 'welcome_screen.dart';
+import 'screen6_assessment_welcome.dart';
 
 class FlashcardData {
   final String term;
@@ -112,8 +112,8 @@ class _ScreenStartupFlashcardsState extends State<ScreenStartupFlashcards> {
   void _navigateToWelcome() {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const WelcomeScreen(),
+          pageBuilder: (context, animation, secondaryAnimation) =>
+            const Screen6AssessmentWelcome(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },

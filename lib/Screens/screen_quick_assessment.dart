@@ -174,8 +174,18 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
     if (!mounted) return;
 
     final totalTime = completedSession.durationSecondsValue;
-    final correctCount = completedSession.correctAnswersCount;
-    final incorrectCount = completedSession.wrongAnswersCount;
+
+    final questionResults = _buildQuestionResults(completedSession);
+
+    int correctCount = 0;
+    int incorrectCount = 0;
+    int skippedCount = 0;
+
+    for (var q in questionResults) {
+      if (q.isSkipped) skippedCount++;
+      else if (q.isCorrect) correctCount++;
+      else incorrectCount++;
+    }
 
     Navigator.pushReplacement(
       context,
@@ -184,7 +194,8 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
           totalTime: totalTime,
           correctAnswers: correctCount,
           incorrectAnswers: incorrectCount,
-          questions: _buildQuestionResults(completedSession!),
+          skippedAnswers: skippedCount,
+          questions: questionResults,
         ),
       ),
     );
@@ -224,6 +235,8 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
           (selectedAnswer != null && selectedAnswer == correctOpt);
       final explanation =
           pq?.explanation ?? question.explanation ?? 'No explanation available';
+          
+      final isSkipped = (selectedAnswer == null);
 
       return QuestionResult(
         id: question.id,
@@ -231,6 +244,7 @@ class _ScreenQuickAssessmentState extends ConsumerState<ScreenQuickAssessment> {
         correctOptionId: correctOpt,
         selectedOptionId: selectedAnswer,
         isCorrect: isCorrect,
+        isSkipped: isSkipped,
         isSaved: false,
         explanation: explanation,
         options: question.options

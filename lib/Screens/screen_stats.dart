@@ -383,15 +383,8 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
                       BarChartRodData(
                         toY: e.value.questionsCount.toDouble(),
                         color: const Color(0xFF2563EB),
-                        width: 8,
+                        width: 14,
                         borderRadius: BorderRadius.circular(4),
-                        backDrawRodData: BackgroundBarChartRodData(
-                          show: true,
-                          toY: safeMaxY,
-                          color: isDark
-                              ? AppColors.darkBackground.withOpacity(0.8)
-                              : Colors.grey.shade300,
-                        ),
                       )
                     ],
                   );
@@ -408,20 +401,28 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 20,
+                      reservedSize: 24,
                       getTitlesWidget: (value, meta) {
                         final idx = value.toInt();
                         if (idx < 0 || idx >= items.length)
                           return const SizedBox.shrink();
-                        // Show day of month for every 3rd label
-                        if (idx % 3 != 0) return const SizedBox.shrink();
+                        
+                        // Show all dates if fewer than 8 items, else skip some evenly
+                        final step = (items.length / 6).ceil();
+                        if (idx % step != 0 && idx != items.length - 1 && idx != 0) {
+                          return const SizedBox.shrink();
+                        }
+                          
                         final date = DateTime.tryParse(items[idx].date);
-                        final label = date != null ? '${date.day}' : '';
-                        return Text(label,
-                            style: GoogleFonts.poppins(
-                                fontSize: 10, 
-                                fontWeight: FontWeight.w700,
-                                color: isDark ? Colors.grey.shade300 : Colors.grey.shade800));
+                        final label = date != null ? DateFormat('MMM d').format(date) : '';
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(label,
+                              style: GoogleFonts.poppins(
+                                  fontSize: 10, 
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade700)),
+                        );
                       },
                     ),
                   ),
@@ -539,6 +540,36 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
         gridData: const FlGridData(show: false),
         titlesData: const FlTitlesData(show: false),
         borderData: FlBorderData(show: false),
+        lineTouchData: LineTouchData(
+          enabled: true,
+          getTouchedSpotIndicator: (LineChartBarData barData, List<int> spotIndexes) {
+            return spotIndexes.map((spotIndex) {
+              return TouchedSpotIndicatorData(
+                const FlLine(color: Colors.white, strokeWidth: 2),
+                FlDotData(
+                  show: true,
+                  getDotPainter: (spot, percent, barData, index) =>
+                      FlDotCirclePainter(
+                          radius: 4, 
+                          color: const Color(0xFF1E293B), 
+                          strokeWidth: 2, 
+                          strokeColor: Colors.white),
+                ),
+              );
+            }).toList();
+          },
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => const Color(0xFF1E293B),
+            getTooltipItems: (touchedSpots) {
+              return touchedSpots.map((LineBarSpot touchedSpot) {
+                return LineTooltipItem(
+                  touchedSpot.y.toStringAsFixed(1),
+                  const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                );
+              }).toList();
+            },
+          ),
+        ),
         lineBarsData: [
           LineChartBarData(
             spots: sortedItems
@@ -1096,7 +1127,18 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
         child: BarChart(BarChartData(
             alignment: BarChartAlignment.spaceAround,
             maxY: 100,
-            barTouchData: BarTouchData(enabled: true),
+            barTouchData: BarTouchData(
+              enabled: true,
+              touchTooltipData: BarTouchTooltipData(
+                getTooltipColor: (group) => const Color(0xFF1E293B),
+                getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                  return BarTooltipItem(
+                    rod.toY.toStringAsFixed(1),
+                    const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  );
+                },
+              ),
+            ),
             titlesData: FlTitlesData(
                 show: true,
                 bottomTitles: AxisTitles(
@@ -1429,6 +1471,7 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
             correctOptionId: pq.correctOption,
             selectedOptionId: pq.selectedOption,
             isCorrect: pq.isCorrect,
+            isSkipped: pq.selectedOption == null,
             isSaved: false,
             explanation:
                 pq.explanation ?? question.explanation ?? 'No explanation',
@@ -1439,25 +1482,33 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
           );
         }).toList();
 
+        int correctAnswers = 0;
+        int incorrectAnswers = 0;
+        int skippedAnswers = 0;
+
+        for (var q in results) {
+          if (q.isSkipped) skippedAnswers++;
+          else if (q.isCorrect) correctAnswers++;
+          else incorrectAnswers++;
+        }
+
         Navigator.push(
           context,
           CupertinoPageRoute(
             builder: (context) => ScreenQuizReview(
               totalTime: session.durationSecondsValue,
-              correctAnswers: session.correctAnswersCount,
-              incorrectAnswers: session.wrongAnswersCount,
+              correctAnswers: correctAnswers,
+              incorrectAnswers: incorrectAnswers,
+              skippedAnswers: skippedAnswers,
               questions: results,
             ),
           ),
         );
       } else {
         // Resume in-progress quiz
-        await ref.read(quizSessionProvider.notifier).loadQuiz(attemptId);
+        await ref.read(quizSessionProvider.notifier).resumeQuiz(attemptId, ref);
         if (!context.mounted) return;
         CustomLoadingOverlay.hide(context); // Close loading
-
-        // Reset index to 0 for resumed quiz
-        ref.read(currentQuestionIndexProvider.notifier).state = 0;
 
         final isQuizMode =
             quiz.category?.toLowerCase().contains('quiz') == true ||

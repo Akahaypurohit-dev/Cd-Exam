@@ -76,22 +76,6 @@ class ApiService {
     }
   }
 
-  /// Track system day (Daily visit tracking)
-  static Future<Map<String, dynamic>> trackSystemDay() async {
-    try {
-      final response = await _client.get(ApiEndpoints.adminSystemDayToday);
-
-      if (response.statusCode == 200 && response.data != null) {
-        return response.data as Map<String, dynamic>;
-      }
-
-      throw Exception('System day tracking failed');
-    } catch (e) {
-      debugPrint('❌ System day tracking error: $e');
-      rethrow;
-    }
-  }
-
   // ==========================================================================
   // Statistics/Analytics API Methods
   // ==========================================================================

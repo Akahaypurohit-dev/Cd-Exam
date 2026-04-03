@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../utils/haptic_helper.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/bouncing_wrapper.dart';
+import '../providers/exam_provider.dart';
 
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
@@ -31,6 +32,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           '👤 WelcomeScreen loaded. Eagerly starting Anonymous Sign-In...');
       // Eagerly sign in without awaiting navigation.
       await AuthService.signInAnonymously();
+      
+      if (mounted) {
+        ref.invalidate(userSubjectsProvider);
+        ref.invalidate(userExamMeProvider);
+      }
     } catch (e) {
       debugPrint('Background auth failed quietly: $e');
       if (mounted) {

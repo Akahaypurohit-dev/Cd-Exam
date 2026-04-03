@@ -5,14 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cd_exam/providers/settings_provider.dart';
+import 'package:cd_exam/providers/exam_provider.dart';
 import 'package:cd_exam/providers/auth_provider.dart';
 import 'package:cd_exam/services/auth_service.dart';
-import 'package:cd_exam/Screens/screen_login.dart';
+
 import 'package:cd_exam/utils/haptic_helper.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:cd_exam/config/app_text_styles.dart';
 
 // Import newly created screens
+import 'package:cd_exam/Screens/screen6_assessment_welcome.dart';
 import 'package:cd_exam/Screens/screen_contact_us.dart';
 import 'package:cd_exam/Screens/screen_terms.dart';
 import 'package:cd_exam/Screens/screen_privacy.dart';
@@ -437,9 +439,19 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
     );
   }
 
-  void _showFocusCategoriesDialog() {
+  void _showFocusCategoriesDialog() async {
     final settings = ref.read(settingsProvider);
     List<String> currentSelections = List.from(settings.focusCategories);
+
+    // Fetch the fetched subjects from the provider
+    final subjects = ref.read(userSubjectsProvider).value ?? [];
+
+    if (subjects.isEmpty) {
+      if (mounted) {
+        ErrorHandler.show(context, 'No subjects available to select.', title: 'Focus Areas');
+      }
+      return;
+    }
 
     showDialog(
       context: context,
@@ -483,66 +495,29 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                       ),
                     ),
                     SizedBox(height: 24.h),
-                    // Categories
-                    _buildCategoryCheckbox(
-                      'I. Project Management Fundamentals and Core Concepts',
-                      currentSelections,
-                      (val) {
-                        setState(() {
-                          if (val!) {
-                            currentSelections.add(
-                                'I. Project Management Fundamentals and Core Concepts');
-                          } else {
-                            currentSelections.remove(
-                                'I. Project Management Fundamentals and Core Concepts');
-                          }
-                        });
-                      },
-                    ),
-                    _buildCategoryCheckbox(
-                      'II. Predictive, Plan-Based Methodologies',
-                      currentSelections,
-                      (val) {
-                        setState(() {
-                          if (val!) {
-                            currentSelections.add(
-                                'II. Predictive, Plan-Based Methodologies');
-                          } else {
-                            currentSelections.remove(
-                                'II. Predictive, Plan-Based Methodologies');
-                          }
-                        });
-                      },
-                    ),
-                    _buildCategoryCheckbox(
-                      'III. Agile Frameworks/Methodologies',
-                      currentSelections,
-                      (val) {
-                        setState(() {
-                          if (val!) {
-                            currentSelections
-                                .add('III. Agile Frameworks/Methodologies');
-                          } else {
-                            currentSelections
-                                .remove('III. Agile Frameworks/Methodologies');
-                          }
-                        });
-                      },
-                    ),
-                    _buildCategoryCheckbox(
-                      'IV. Business Analysis Frameworks',
-                      currentSelections,
-                      (val) {
-                        setState(() {
-                          if (val!) {
-                            currentSelections
-                                .add('IV. Business Analysis Frameworks');
-                          } else {
-                            currentSelections
-                                .remove('IV. Business Analysis Frameworks');
-                          }
-                        });
-                      },
+                    
+                    // Dynamic Categories
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: subjects.map((subject) {
+                            return _buildCategoryCheckbox(
+                              subject.name,
+                              currentSelections,
+                              subject.id, // passing the ID to verify instead of name
+                              (val) {
+                                setState(() {
+                                  if (val == true) {
+                                    currentSelections.add(subject.id);
+                                  } else {
+                                    currentSelections.remove(subject.id);
+                                  }
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ),
                     ),
 
                     SizedBox(height: 24.h),
@@ -757,12 +732,11 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
   Widget _buildCategoryCheckbox(
     String title,
     List<String> currentSelections,
+    String subjectId,
     ValueChanged<bool?> onChanged,
   ) {
-    // Check if strict match or line-broken match
-    // Ideally use keys or exact strings.
-    // Logic: check if currentSelections contains title.
-    bool isChecked = currentSelections.contains(title);
+    // Check if currentSelections contains the actual ID.
+    bool isChecked = currentSelections.contains(subjectId);
 
     return Padding(
       padding: EdgeInsets.only(bottom: 12.h),
@@ -881,7 +855,7 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
   void _showLogoutConfirmationDialog() {
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: Text(
             'Logout',
@@ -901,7 +875,7 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: Text(
                 'Cancel',
                 style: GoogleFonts.poppins(
@@ -912,42 +886,49 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
             ),
             TextButton(
               onPressed: () async {
+                final parentContext = this.context;
                 // Close dialog
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
 
-                // Show loading indicator
-                CustomLoadingOverlay.show(context, message: 'Logging out...');
+                // Show loading indicator on parent context
+                CustomLoadingOverlay.show(parentContext, message: 'Logging out...');
 
                 try {
                   HapticHelper.mediumImpact();
-                  // Logout
+                  
+                  // Logout: This clears Firebase, Google Auth, AND completely wipes 
+                  // SecureStorageService & StorageService on disk (clearing all onboarding, etc.)
                   await AuthService.signOut();
 
                   if (!mounted) return;
-                  // Close loading indicator first to prevent context issues after routing
-                  CustomLoadingOverlay.hide(context);
+                  // Close loading indicator
+                  CustomLoadingOverlay.hide(parentContext);
 
-                  // Navigate directly to the Login screen
+                  // Navigate directly to the Assessment Welcome Screen
                   Navigator.pushAndRemoveUntil(
-                    context,
+                    parentContext,
                     CupertinoPageRoute(
-                      builder: (context) => const ScreenLogin(),
+                      builder: (context) => const Screen6AssessmentWelcome(),
                     ),
                     (route) => false,
                   );
 
-                  // Delay invalidating providers until push routing clears the tree
+                  // Vigorously invalidate providers to clear in-memory state
                   Future.microtask(() {
+                    ref.invalidate(hasTappedGetStartedProvider);
                     ref.invalidate(currentUserProvider);
                     ref.invalidate(authStateProvider);
+                    ref.invalidate(settingsProvider);
+                    ref.invalidate(userExamMeProvider);
+                    ref.invalidate(userSubjectsProvider);
                   });
                 } catch (e) {
                   // Close loading indicator
-                  if (mounted) CustomLoadingOverlay.hide(context);
+                  if (mounted) CustomLoadingOverlay.hide(parentContext);
 
                   // Show error
                   if (mounted) {
-                    ErrorHandler.show(context, e.toString(),
+                    ErrorHandler.show(parentContext, e.toString(),
                         title: 'Logout Failed');
                   }
                 }

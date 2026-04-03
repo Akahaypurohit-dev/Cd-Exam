@@ -142,11 +142,26 @@ class QuizSession {
               .toList()
               .cast<Question>() ??
           [],
-      answers: (data['answers'] ?? json['answers'] as List?)
-              ?.map((e) => SubmittedAnswer.fromJson(e as Map<String, dynamic>))
+      answers: (() {
+        final ansData = data['answers'] ?? json['answers'];
+        if (ansData == null) return <SubmittedAnswer>[];
+        if (ansData is List) {
+          return ansData
+              .map((e) => SubmittedAnswer.fromJson(e as Map<String, dynamic>))
               .toList()
-              .cast<SubmittedAnswer>() ??
-          [],
+              .cast<SubmittedAnswer>();
+        } else if (ansData is Map) {
+          return ansData.entries.map((e) {
+            if (e.value is Map) {
+              return SubmittedAnswer.fromJson(e.value as Map<String, dynamic>);
+            } else {
+              return SubmittedAnswer(
+                  questionId: e.key, selectedOption: e.value as String?);
+            }
+          }).toList();
+        }
+        return <SubmittedAnswer>[];
+      })(),
       startTime: (data['startedAt'] ??
                   data['startTime'] ??
                   json['startedAt'] ??

@@ -13,6 +13,7 @@ import '../widgets/skeleton_loader.dart';
 import '../utils/haptic_helper.dart';
 import 'screen16_premium_plan.dart';
 import 'screen_quiz_review.dart' as review;
+import 'screen_cbt_assessment.dart';
 import '../services/api/api_service.dart';
 import '../models/quiz_session_model.dart';
 import '../widgets/save_progress_dialog.dart';
@@ -173,16 +174,16 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.primary.withOpacity(0.1),
+          color: AppColors.primary.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.2),
+                color: AppColors.primary.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.cloud_upload_outlined,
@@ -320,13 +321,13 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
       onTap: _isFetchingDetails
           ? null
           : () {
+              final attemptId = quiz['attemptId'] ?? quiz['_id'] ?? '';
+              if (attemptId.toString().isEmpty) return;
+              
               if (isCompleted) {
-                _navigateToReview(quiz['attemptId'] ?? quiz['_id'] ?? '');
+                _navigateToReview(attemptId.toString());
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text('This session is still in progress.')),
-                );
+                _resumeQuiz(attemptId.toString());
               }
             },
       borderRadius: BorderRadius.circular(16.r),
@@ -340,7 +341,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
               color: isDark ? AppColors.darkBorder : const Color(0xFFE0E7FF)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 8.r,
               offset: Offset(0, 2.h),
             ),
@@ -357,7 +358,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: scoreColor.withOpacity(0.1),
+                      color: scoreColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -382,7 +383,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                            color: const Color(0xFF10B981).withOpacity(0.1),
+                            color: const Color(0xFF10B981).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12)),
                         child: Row(
                           children: [
@@ -402,7 +403,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                            color: const Color(0xFFEF4444).withOpacity(0.1),
+                            color: const Color(0xFFEF4444).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12)),
                         child: Row(
                           children: [
@@ -512,7 +513,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
       final List<review.QuestionResult> reviewQuestions = [];
 
       for (final q in questionsSource) {
-        final pq = perQuestionById[q.id] as dynamic?;
+        final pq = perQuestionById[q.id] as dynamic;
 
         String? serverSelectedOpt = pq?.selectedOption as String?;
         String serverCorrectOpt =
@@ -546,6 +547,8 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
 
         final isCorrect = serverIsCorrect ??
             (selectedOptionId != null && selectedOptionId == correctOptionId);
+        
+        final isSkipped = (selectedOptionId == null);
 
         reviewQuestions.add(review.QuestionResult(
           id: q.id,
@@ -553,7 +556,8 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
           correctOptionId: correctOptionId,
           selectedOptionId: selectedOptionId,
           isCorrect: isCorrect,
-          isSaved: false,
+          isSkipped: isSkipped,
+          isSaved: selectedOptionId != null,
           explanation: serverExplanation ?? q.explanation ?? '',
           category: q.metadata.category,
           options: q.options
@@ -570,8 +574,14 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
                   .inSeconds
               : 0);
 
-      final correctAnswers = resultSession.correctAnswersCount;
-      final incorrectAnswers = resultSession.wrongAnswersCount;
+      int correctAnswers = 0;
+      int incorrectAnswers = 0;
+      int skippedAnswers = 0;
+      for (var q in reviewQuestions) {
+        if (q.isSkipped) skippedAnswers++;
+        else if (q.isCorrect) correctAnswers++;
+        else incorrectAnswers++;
+      }
 
       Navigator.push(
         context,
@@ -580,6 +590,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
             totalTime: totalTime,
             correctAnswers: correctAnswers,
             incorrectAnswers: incorrectAnswers,
+            skippedAnswers: skippedAnswers,
             questions: reviewQuestions,
           ),
         ),
@@ -589,6 +600,40 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to load quiz details: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isFetchingDetails = false);
+      }
+    }
+  }
+
+  Future<void> _resumeQuiz(String attemptId) async {
+    if (attemptId.isEmpty) return;
+
+    setState(() => _isFetchingDetails = true);
+    HapticHelper.lightImpact();
+
+    CustomLoadingOverlay.show(context, message: 'Resuming Quiz...');
+
+    try {
+      await ref.read(quizSessionProvider.notifier).resumeQuiz(attemptId, ref);
+
+      if (!mounted) return;
+      CustomLoadingOverlay.hide(context);
+
+      Navigator.push(
+        context,
+        CupertinoPageRoute(
+          builder: (context) => const ScreenCbtAssessment(title: 'Resume Quiz'),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        CustomLoadingOverlay.hide(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to resume quiz: $e')),
         );
       }
     } finally {

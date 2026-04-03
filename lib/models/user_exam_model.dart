@@ -139,11 +139,7 @@ class UserExamProfile {
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
 
-    // Only include userExamId if it's a real non-empty value
-    if (userExamId.isNotEmpty) {
-      map['userExamId'] = userExamId;
-    }
-
+    // The backend uses /me/ constraints so we omit userExamId in the payload
     if (proficiencyLevel != null && proficiencyLevel!.isNotEmpty) {
       map['proficiencyLevel'] = proficiencyLevel;
     }
@@ -151,7 +147,8 @@ class UserExamProfile {
     if (targetScoreGoal != null && targetScoreGoal!.isNotEmpty) {
       // Standardize targetScoreGoal: backend enum expects 'HighPass' no space
       String goal = targetScoreGoal!;
-      if (goal == 'High Pass') goal = 'HighPass';
+      if (goal == 'High Pass' || goal == 'Mastery') goal = 'HighPass';
+      if (goal == 'Pass') goal = 'Passing';
       map['targetScoreGoal'] = goal;
     }
 
@@ -161,11 +158,18 @@ class UserExamProfile {
     if (focusAreas != null && focusAreas!.isNotEmpty) {
       map['focusAreas'] = focusAreas;
     }
+    if (examDate != null) {
+      map['examDate'] = examDate!.toIso8601String();
+    }
 
-    map['dailyQuestionGoal'] = dailyQuestionGoal;
+    if (dailyQuestionGoal > 0) {
+      map['dailyQuestionGoal'] = dailyQuestionGoal;
+    }
 
-    // Always send so partial PUTs don't accidentally clear server state
-    map['onboardingCompleted'] = onboardingCompleted;
+    // Only send if true, to avoid accidentally overriding backend auto-true behavior with a default false
+    if (onboardingCompleted) {
+      map['onboardingCompleted'] = true;
+    }
 
     return map;
   }

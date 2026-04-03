@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/storage_service.dart';
 import '../services/api/api_service.dart';
 import '../models/models.dart';
-import 'exam_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class SettingsState {
@@ -222,25 +221,9 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   /// Synchronize the current settings state with the backend UserExamProfile
   Future<void> _syncWithBackend() async {
     try {
-      List<String> focusAreaIds = [];
-      if (state.focusCategories.isNotEmpty) {
-        try {
-          final subjects = await ref.read(userSubjectsProvider.future);
-          for (final cat in state.focusCategories) {
-            final match = subjects.firstWhere(
-              (s) => s.name.toLowerCase() == cat.toLowerCase(),
-              orElse: () => Subject(id: '', name: cat, slug: cat, weightage: 0),
-            );
-            // Use ID (24-char hex string) as requested by the backend
-            if (match.id.isNotEmpty) {
-              focusAreaIds.add(match.id);
-            }
-          }
-        } catch (e) {
-          debugPrint('⚠️ Subjects could not be fetched for mapping: $e');
-          focusAreaIds = state.focusCategories;
-        }
-      }
+      // The focusCategories now directly stores object IDs from the focus areas screen,
+      // so no name-matching logic is required here.
+      List<String> focusAreaIds = List<String>.from(state.focusCategories);
 
       int currentDailyGoal = 20;
       final dailyGoalParts = state.selectedDailyGoal.split(' ');
@@ -263,6 +246,10 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
             ? state.practiceSchedule
             : "Morning",
         dailyQuestionGoal: currentDailyGoal,
+        // Ensure we pass examDate so it doesn't get cleared
+        examDate: state.examDate.isNotEmpty
+            ? DateTime.tryParse(state.examDate)
+            : existing?.examDate,
         onboardingCompleted: existing?.onboardingCompleted ?? false,
       );
 

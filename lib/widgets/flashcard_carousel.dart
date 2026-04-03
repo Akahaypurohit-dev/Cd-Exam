@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_colors.dart';
 import '../widgets/skeleton_loader.dart';
 import '../providers/providers.dart';
-import '../services/api/api_service.dart';
+import '../providers/bookmark_provider.dart';
 
 class FlashcardUIItem {
   final String id;
@@ -14,7 +14,7 @@ class FlashcardUIItem {
   final String category;
   final List<Color> gradientColors;
   final IconData icon;
-  bool isBookmarked;
+  final bool initialBookmarked;
 
   FlashcardUIItem({
     required this.id,
@@ -23,7 +23,7 @@ class FlashcardUIItem {
     required this.category,
     required this.gradientColors,
     required this.icon,
-    required this.isBookmarked,
+    required this.initialBookmarked,
   });
 }
 
@@ -65,7 +65,6 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
     ).animate(CurvedAnimation(
         parent: _entryAnimationController, curve: Curves.easeOutQuart));
 
-    // Start animation
     _entryAnimationController.forward();
   }
 
@@ -79,7 +78,6 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
               ? flashcardMap['tags'].first.toString()
               : 'Q&A';
 
-      // Robust ID extraction (handling mongo $oid if present)
       String extractId(dynamic val) {
         if (val == null) return '';
         if (val is String) return val;
@@ -92,7 +90,16 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
         return val.toString();
       }
 
-      final id = extractId(flashcardMap['_id'] ?? flashcardMap['id']);
+      dynamic questionIdVal = flashcardMap['questionId'];
+      if (questionIdVal == null && flashcardMap['question'] is Map) {
+        final q = flashcardMap['question'] as Map;
+        questionIdVal = q['_id'] ?? q['id'];
+      }
+      final id = extractId(
+          questionIdVal ?? flashcardMap['_id'] ?? flashcardMap['id']);
+
+      final initialBookmarked = (flashcardMap['bookmarked'] as bool?) ??
+          (flashcardMap['source'] == 'bookmark');
 
       loadedItems.add(FlashcardUIItem(
         id: id,
@@ -103,7 +110,7 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
         icon: flashcardMap['source'] == 'bookmark'
             ? Icons.bookmark
             : Icons.lightbulb_outline,
-        isBookmarked: (flashcardMap['bookmarked'] as bool?) ?? false,
+        initialBookmarked: initialBookmarked,
       ));
     }
     return loadedItems;
@@ -157,7 +164,7 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
                       return FadeIn(
                         duration: const Duration(milliseconds: 500),
                         delay: Duration(milliseconds: 100 * index),
-                        child: _buildFlashcard(flashcards[index]),
+                        child: _FlashcardCard(item: flashcards[index]),
                       );
                     },
                   );
@@ -197,7 +204,44 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
     );
   }
 
-  Widget _buildFlashcard(FlashcardUIItem item) {
+  Widget _buildPageIndicator(int count) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(count, (index) {
+        final isActive = index == _currentPage;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          height: 4,
+          width: isActive ? 16 : 4,
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.primary
+                : AppColors.primary.withOpacity(0.2),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+/// Individual flashcard card that watches the shared [bookmarkStatusProvider].
+/// Both this card (on the dashboard) and the Daily Cards screen use the same
+/// provider, so a bookmark toggled in either place is instantly reflected
+/// in the other.
+class _FlashcardCard extends ConsumerWidget {
+  final FlashcardUIItem item;
+
+  const _FlashcardCard({required this.item});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bookmarkAsync = ref.watch(bookmarkStatusProvider(item.id));
+    // Fall back to the initial value from the API while the provider loads.
+    final isBookmarked = bookmarkAsync.value ?? item.initialBookmarked;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
@@ -217,7 +261,7 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
       ),
       child: Stack(
         children: [
-          // Subtle texture
+          // Subtle decorative circle
           Positioned(
             right: -20,
             top: -20,
@@ -238,6 +282,7 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    // Category chip
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 4),
@@ -255,32 +300,23 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
                         ),
                       ),
                     ),
+                    // Bookmark button — uses shared provider
                     GestureDetector(
-                      onTap: () async {
-                        // Optimistic UI update
-                        setState(() {
-                          item.isBookmarked = !item.isBookmarked;
-                        });
-                        try {
-                          await ApiService.toggleFlashcardBookmark(item.id);
-                          // Refresh the saved flashcards provider if needed
-                          // ref.invalidate(savedFlashcardsProvider);
-                        } catch (e) {
-                          // Revert on failure
-                          setState(() {
-                            item.isBookmarked = !item.isBookmarked;
-                          });
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Failed to update bookmark: $e')),
-                            );
-                          }
-                        }
+                      onTap: () {
+                        ref
+                            .read(bookmarkStatusProvider(item.id).notifier)
+                            .toggle();
                       },
-                      child: Icon(
-                        item.isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                        color: Colors.white,
-                        size: 24,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(
+                          isBookmarked
+                              ? Icons.bookmark
+                              : Icons.bookmark_border,
+                          key: ValueKey(isBookmarked),
+                          color: Colors.white,
+                          size: 24,
+                        ),
                       ),
                     ),
                   ],
@@ -305,27 +341,4 @@ class _FlashcardCarouselState extends ConsumerState<FlashcardCarousel>
       ),
     );
   }
-
-  Widget _buildPageIndicator(int count) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (index) {
-        final isActive = index == _currentPage;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          height: 4,
-          width: isActive ? 16 : 4,
-          decoration: BoxDecoration(
-            color: isActive
-                ? AppColors.primary
-                : AppColors.primary.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        );
-      }),
-    );
-  }
 }
-

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'screen9_question1.dart';
 import '../widgets/bouncing_wrapper.dart';
+import 'screen18_dashboard.dart';
 
 class Screen8AssessmentIntro extends StatelessWidget {
   const Screen8AssessmentIntro({super.key});
@@ -59,10 +60,11 @@ class Screen8AssessmentIntro extends StatelessWidget {
                   // Skip Button
                   GestureDetector(
                     onTap: () {
-                      Navigator.push(
+                      Navigator.pushAndRemoveUntil(
                         context,
                         CupertinoPageRoute(
-                            builder: (_) => const Screen9Question1()),
+                            builder: (_) => const Screen18Dashboard()),
+                        (route) => false,
                       );
                     },
                     child: Text(

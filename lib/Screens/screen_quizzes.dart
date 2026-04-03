@@ -89,7 +89,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                     _buildQuizCard(
                       context: context,
                       title: 'Daily Quiz',
-                      subtitle: '(20 Questions)',
+                      subtitle: '(10 Questions)',
                       isLocked: false,
                       onTap: () => _startDailyQuiz(context),
                       index: 0,
@@ -407,7 +407,10 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
         Navigator.push(
           context,
           CupertinoPageRoute(
-            builder: (context) => const ScreenCbtAssessment(title: 'Quizzes'),
+            builder: (context) => const ScreenCbtAssessment(
+              title: 'Quizzes',
+              templateId: '69ab8b4165c494ac914a2c39',
+            ),
           ),
         );
       }
@@ -416,7 +419,12 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
       if (context.mounted) CustomLoadingOverlay.hide(context);
       // Show error
       if (context.mounted) {
-        _showError(context, 'Failed to start daily quiz: ${e.toString()}');
+        if (e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED') ||
+            e.toString().contains('429')) {
+          _showError(context, 'Failed to load assessment (1 per day limit reached)');
+        } else {
+          _showError(context, 'Failed to start daily quiz: ${e.toString().replaceAll('Exception:', '')}');
+        }
       }
     }
   }
@@ -436,6 +444,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
       await ref.read(quizSessionProvider.notifier).startQuiz(
             examId: examId,
             questionCount: questionCount,
+            templateId: '69ab8b4165c494ac914a2c39',
           );
 
       // Close loading dialog
@@ -449,7 +458,10 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
         Navigator.push(
           context,
           CupertinoPageRoute(
-            builder: (context) => const ScreenCbtAssessment(title: 'Quizzes'),
+            builder: (context) => const ScreenCbtAssessment(
+              title: 'Quizzes',
+              templateId: '69ab8b4165c494ac914a2c39',
+            ),
           ),
         );
       }
@@ -458,7 +470,12 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
       if (context.mounted) CustomLoadingOverlay.hide(context);
       // Show error
       if (context.mounted) {
-        _showError(context, ' Failed to start quiz: ${e.toString()}');
+        if (e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED') ||
+            e.toString().contains('429')) {
+          _showError(context, 'Failed to load assessment (1 per day limit reached)');
+        } else {
+          _showError(context, 'Failed to start quiz: ${e.toString().replaceAll('Exception:', '')}');
+        }
       }
     }
   }

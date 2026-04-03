@@ -13,6 +13,7 @@ import '../services/storage_service.dart';
 import 'screen_dashboard_home.dart';
 import 'screen2_how_we_help.dart';
 import '../widgets/custom_loading_overlay.dart';
+import '../providers/exam_provider.dart';
 import '../utils/error_handler.dart';
 import '../widgets/bouncing_wrapper.dart';
 
@@ -35,6 +36,8 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
     try {
       final credential = await signInMethod();
       if (credential != null && mounted) {
+        ref.invalidate(userSubjectsProvider);
+        ref.invalidate(userExamMeProvider);
         // Backend sync happens in bg, but let's quickly check profile
         bool routeToDashboard = false;
         try {
@@ -88,6 +91,8 @@ class _ScreenLoginState extends ConsumerState<ScreenLogin> {
     try {
       await AuthService.signInAnonymously();
       if (AuthService.currentUser != null && mounted) {
+        ref.invalidate(userSubjectsProvider);
+        ref.invalidate(userExamMeProvider);
         bool routeToDashboard = false;
         try {
           final userExam = await ApiService.getUserExamMe();

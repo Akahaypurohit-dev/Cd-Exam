@@ -18,10 +18,11 @@ import 'screen13_quiz_intro.dart';
 import 'screen14_generating_plan.dart';
 import 'screen_daily_goal.dart';
 import 'screen_cbt_assessment.dart';
-import 'screen_dashboard_home.dart';
+import 'screen18_dashboard.dart';
 import '../services/storage_service.dart';
 import '../providers/exam_provider.dart';
 import '../widgets/bouncing_wrapper.dart';
+import '../services/api/api_service.dart';
 
 class Screen6AssessmentWelcome extends ConsumerStatefulWidget {
   const Screen6AssessmentWelcome({super.key});
@@ -52,14 +53,47 @@ class _Screen6AssessmentWelcomeState
       final userCredential = await AuthService.signInWithGoogle();
 
       if (userCredential != null && mounted) {
-        setState(() {
-          _isSigningIn = false;
-        });
+        ref.invalidate(userSubjectsProvider);
+        ref.invalidate(userExamMeProvider);
+        bool isOnboardingCompleted = false;
+        try {
+          final profile = await ApiService.getUserProfile();
+          if (profile != null && profile.onboardingCompleted) {
+            isOnboardingCompleted = true;
+          }
+        } catch (e) {
+          debugPrint('Error fetching profile after sign-in: $e');
+        }
 
-        // Show success feedback and auto-navigate
-        await _showSuccessDialog();
         if (mounted) {
-          _nextPage();
+          setState(() {
+            _isSigningIn = false;
+          });
+        }
+
+        // Show success feedback
+        await _showSuccessDialog();
+        
+        if (mounted) {
+          if (isOnboardingCompleted) {
+            // User already completed onboarding
+            await StorageService.setOnboardingComplete();
+            Navigator.pushAndRemoveUntil(
+              context,
+              CupertinoPageRoute(
+                  builder: (context) => const Screen18Dashboard()),
+              (route) => false,
+            );
+          } else {
+            // New user, go to normal onboarding
+            _nextPage();
+          }
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _isSigningIn = false;
+          });
         }
       }
     } catch (e) {
@@ -152,6 +186,25 @@ class _Screen6AssessmentWelcomeState
   void initState() {
     super.initState();
     _pageController = PageController();
+    
+    // Eagerly initialize auth in the background to set up Anonymous user
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startBackgroundAuth();
+    });
+  }
+
+  Future<void> _startBackgroundAuth() async {
+    try {
+      debugPrint('👤 Screen6AssessmentWelcome loaded. Eagerly starting Anonymous Sign-In...');
+      await AuthService.signInAnonymously();
+      
+      if (mounted) {
+        ref.invalidate(userSubjectsProvider);
+        ref.invalidate(userExamMeProvider);
+      }
+    } catch (e) {
+      debugPrint('Background auth failed quietly: $e');
+    }
   }
 
   @override
@@ -177,10 +230,11 @@ class _Screen6AssessmentWelcomeState
           if (isCompleted) {
             await StorageService.setOnboardingComplete();
             if (mounted) {
-              Navigator.pushReplacement(
+              Navigator.pushAndRemoveUntil(
                 context,
                 CupertinoPageRoute(
-                    builder: (context) => const ScreenDashboardHome()),
+                    builder: (context) => const Screen18Dashboard()),
+                (route) => false,
               );
             }
             return;
@@ -197,7 +251,10 @@ class _Screen6AssessmentWelcomeState
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          CupertinoPageRoute(builder: (context) => const ScreenCbtAssessment()),
+          CupertinoPageRoute(
+              builder: (context) => const ScreenCbtAssessment(
+                    templateId: '69ab8b4165c494ac914a2c39',
+                  )),
         );
       }
     }

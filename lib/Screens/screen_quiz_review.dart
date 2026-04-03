@@ -6,7 +6,9 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import '../utils/haptic_helper.dart';
 import '../services/api/api_service.dart';
+import '../services/storage_service.dart';
 import 'screen18_dashboard.dart';
+import 'screen14_generating_plan.dart';
 import 'dart:async';
 import 'package:confetti/confetti.dart';
 import '../widgets/bouncing_wrapper.dart';
@@ -40,6 +42,7 @@ class QuestionResult {
   final String correctOptionId;
   final String? selectedOptionId;
   final bool isCorrect;
+  final bool isSkipped;
   final bool isSaved;
   final String explanation;
   final List<QuestionOption> options;
@@ -51,6 +54,7 @@ class QuestionResult {
     required this.correctOptionId,
     this.selectedOptionId,
     required this.isCorrect,
+    required this.isSkipped,
     required this.isSaved,
     required this.explanation,
     required this.options,
@@ -62,6 +66,7 @@ class ScreenQuizReview extends StatefulWidget {
   final int totalTime;
   final int correctAnswers;
   final int incorrectAnswers;
+  final int skippedAnswers;
   final List<QuestionResult> questions;
 
   const ScreenQuizReview({
@@ -69,6 +74,7 @@ class ScreenQuizReview extends StatefulWidget {
     required this.totalTime,
     required this.correctAnswers,
     required this.incorrectAnswers,
+    required this.skippedAnswers,
     required this.questions,
   });
 
@@ -284,33 +290,50 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
     final minutes = (widget.totalTime / 60).floor();
     final seconds = widget.totalTime % 60;
 
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _buildStatCard(
-            'Correct',
-            widget.correctAnswers.toString(),
-            const Color(0xFF10B981),
-            Icons.check_circle,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                'Correct',
+                widget.correctAnswers.toString(),
+                const Color(0xFF10B981),
+                Icons.check_circle,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildStatCard(
+                'Incorrect',
+                widget.incorrectAnswers.toString(),
+                const Color(0xFFEF4444),
+                Icons.cancel,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildStatCard(
-            'Incorrect',
-            widget.incorrectAnswers.toString(),
-            const Color(0xFFEF4444),
-            Icons.cancel,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildStatCard(
-            'Time',
-            '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}',
-            const Color(0xFF3B82F6),
-            Icons.timer,
-          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                'Skipped',
+                widget.skippedAnswers.toString(),
+                const Color(0xFFF59E0B),
+                Icons.skip_next,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildStatCard(
+                'Time Taken',
+                '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}',
+                const Color(0xFF3B82F6),
+                Icons.timer,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -443,28 +466,38 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: question.isCorrect
-                      ? const Color(0xFFECFDF5)
-                      : const Color(0xFFFEF2F2),
+                  color: question.isSkipped 
+                      ? const Color(0xFFFFFBEB)
+                      : question.isCorrect
+                          ? const Color(0xFFECFDF5)
+                          : const Color(0xFFFEF2F2),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'Question $questionNumber',
+                  question.isSkipped 
+                      ? 'Question $questionNumber (Skipped)'
+                      : 'Question $questionNumber',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: question.isCorrect
-                        ? const Color(0xFF10B981)
-                        : const Color(0xFFEF4444),
+                    color: question.isSkipped
+                        ? const Color(0xFFF59E0B)
+                        : question.isCorrect
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFFEF4444),
                   ),
                 ),
               ),
               const Spacer(),
               Icon(
-                question.isCorrect ? Icons.check_circle : Icons.cancel,
-                color: question.isCorrect
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFFEF4444),
+                question.isSkipped
+                    ? Icons.remove_circle
+                    : question.isCorrect ? Icons.check_circle : Icons.cancel,
+                color: question.isSkipped
+                    ? const Color(0xFFF59E0B)
+                    : question.isCorrect
+                        ? const Color(0xFF10B981)
+                        : const Color(0xFFEF4444),
                 size: 24,
               ),
             ],
@@ -670,14 +703,29 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
         height: 55,
         child: BouncingWrapper(
           child: ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               HapticHelper.lightImpact();
-              Navigator.of(context).pushAndRemoveUntil(
-                CupertinoPageRoute(
-                  builder: (context) => const Screen18Dashboard(),
-                ),
-                (route) => false,
-              );
+              final isFirstTime = !StorageService.isOnboardingComplete();
+              await StorageService.setOnboardingComplete();
+              if (!context.mounted) return;
+              if (isFirstTime) {
+                // First-time user: follow the same flow as Skip —
+                // GeneratingPlan → StudyPlan → PremiumPlan → Flashcard (once/day) → Dashboard
+                Navigator.of(context).pushAndRemoveUntil(
+                  CupertinoPageRoute(
+                    builder: (context) => const Screen14GeneratingPlan(),
+                  ),
+                  (route) => false,
+                );
+              } else {
+                // Returning user: go straight to the Dashboard
+                Navigator.of(context).pushAndRemoveUntil(
+                  CupertinoPageRoute(
+                    builder: (context) => const Screen18Dashboard(),
+                  ),
+                  (route) => false,
+                );
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
@@ -687,7 +735,7 @@ class _ScreenQuizReviewState extends State<ScreenQuizReview> {
               elevation: 0,
             ),
             child: Text(
-              'Back to Dashboard',
+              !StorageService.isOnboardingComplete() ? 'Continue' : 'Back to Dashboard',
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
