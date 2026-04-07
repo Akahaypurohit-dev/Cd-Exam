@@ -47,8 +47,8 @@ class SubmittedAnswer {
 
   factory SubmittedAnswer.fromJson(Map<String, dynamic> json) {
     return SubmittedAnswer(
-      questionId: json['questionId']?.toString() ?? '',
-      selectedOption: json['selectedOption']?.toString(),
+      questionId: json['questionId']?.toString() ?? json['id']?.toString() ?? '',
+      selectedOption: json['selectedOption']?.toString() ?? json['optionId']?.toString() ?? json['answer']?.toString(),
       timeSpent: json['timeSpent'] is int 
           ? json['timeSpent'] as int 
           : (json['timeSpent'] != null ? int.tryParse(json['timeSpent'].toString()) : null),
@@ -149,15 +149,18 @@ class QuizSession {
               .cast<Question>() ??
           [],
       answers: (() {
-        final ansData = data['answers'] ?? attemptData?['answers'] ?? json['answers'];
-        if (ansData == null) return <SubmittedAnswer>[];
+        final ansData = data['answers'] ?? attemptData?['answers'] ?? json['answers'] ??
+                        data['responses'] ?? attemptData?['responses'] ?? json['responses'];
+        
+        List<SubmittedAnswer> parsedAnswers = [];
+
         if (ansData is List) {
-          return ansData
+          parsedAnswers = ansData
               .map((e) => SubmittedAnswer.fromJson(e as Map<String, dynamic>))
               .toList()
               .cast<SubmittedAnswer>();
         } else if (ansData is Map) {
-          return ansData.entries.map((e) {
+          parsedAnswers = ansData.entries.map((e) {
             if (e.value is Map) {
               return SubmittedAnswer.fromJson(e.value as Map<String, dynamic>);
             } else {
@@ -166,7 +169,27 @@ class QuizSession {
             }
           }).toList();
         }
-        return <SubmittedAnswer>[];
+
+        if (parsedAnswers.isEmpty) {
+          final qData = data['questions'] ?? attemptData?['questions'] ?? json['questions'];
+          if (qData is List) {
+            for (var q in qData) {
+              if (q is Map) {
+                final selectedInfo = q['selectedOption'] ?? q['userAnswer'] ?? q['answer'];
+                if (selectedInfo != null) {
+                  parsedAnswers.add(SubmittedAnswer(
+                    questionId: q['_id']?.toString() ?? q['id']?.toString() ?? '',
+                    selectedOption: selectedInfo.toString(),
+                    timeSpent: q['timeSpent'] is int ? q['timeSpent'] : 
+                               (q['timeSpent'] != null ? int.tryParse(q['timeSpent'].toString()) : null),
+                  ));
+                }
+              }
+            }
+          }
+        }
+
+        return parsedAnswers;
       })(),
       startTime: (data['startedAt'] ??
                   attemptData?['startedAt'] ??

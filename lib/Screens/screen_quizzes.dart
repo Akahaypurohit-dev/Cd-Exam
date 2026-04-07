@@ -466,7 +466,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
         if (quiz.endTime != null) {
           final dateStr = DateFormat('yyyy-MM-dd').format(quiz.endTime!.toLocal());
           if (dateStr == todayStr) {
-            if (quiz.questionCount == 10 && quiz.templateId == null) {
+            if (quiz.templateId == '69ab8b4165c494ac914a2c39' || quiz.templateId == _dailyQuizTemplateId) {
               completedQuickQuizToday = true;
             }
           }

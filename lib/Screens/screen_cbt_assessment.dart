@@ -70,6 +70,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
         quizSession = ref.read(quizSessionProvider).value;
 
         if (quizSession != null && quizSession.questions.isNotEmpty) {
+          _initializeTimer(quizSession);
           debugPrint('📝 STARTING SESSION ID: ${quizSession.id}');
           final firstQuestionId = quizSession.questions.first.id;
           ref.read(visitedQuestionsProvider.notifier).update((state) {
@@ -80,6 +81,7 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
         }
       } else {
         // Successfully restored
+        _initializeTimer(quizSession);
         debugPrint('📝 RESTORED SESSION ID: ${quizSession.id}');
         final index = ref.read(currentQuestionIndexProvider);
         if (index < quizSession.questions.length) {
@@ -113,29 +115,38 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
       if (!mounted) return;
 
       final quizSessionAsync = ref.read(quizSessionProvider);
-      final session = quizSessionAsync.asData?.value;
+      final session = quizSessionAsync.value;
       if (session == null) return;
 
-      // Calculate how much time is left based on DateTime.now()
-      final DateTime? expiresAt = session.expiresAt;
-      final int? durationSeconds = session.durationSeconds;
-
-      final DateTime endTime = expiresAt ??
-          session.startTime.add(Duration(seconds: durationSeconds ?? 600));
-      final remaining = endTime.difference(DateTime.now()).inSeconds;
-
-      if (remaining > 0) {
+      if (_secondsRemaining > 0) {
         setState(() {
-          _secondsRemaining = remaining;
+          _secondsRemaining--;
         });
       } else {
-        setState(() {
-          _secondsRemaining = 0;
-        });
         _timer?.cancel();
         _handleTimeUp();
       }
     });
+  }
+
+  void _initializeTimer(QuizSession session) {
+    if (session.expiresAt != null) {
+      final remaining = session.expiresAt!.difference(DateTime.now()).inSeconds;
+      setState(() {
+        _secondsRemaining = remaining > 0 ? remaining : 0;
+      });
+    } else {
+      final totalLimit = session.durationSeconds ?? 600;
+      final timeTaken = session.timeTakenSeconds ?? 
+                        session.answers.fold<int>(0, (sum, a) => sum + (a.timeSpent ?? 0));
+      
+      // We only want to use timeTaken explicitly, because subtracting DateTime.now() from startTime 
+      // will cause the timer to jump to 0 if the user left the app for a while.
+      final remaining = (totalLimit - timeTaken).toInt();
+      setState(() {
+        _secondsRemaining = remaining > 0 ? remaining : 0;
+      });
+    }
   }
 
   Future<void> _handleTimeUp() async {

@@ -69,7 +69,26 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         // Try to fetch the latest state from the backend
         try {
           final backendData = await ApiService.getAttemptById(localSession.id);
-          final session = QuizSession.fromJson(backendData);
+          var session = QuizSession.fromJson(backendData);
+
+          // Merge local answers on a per-question basis. 
+          // If the backend returns selectedOption as null, but local has an answer, retain local.
+          if (localSession.answers.isNotEmpty) {
+            List<SubmittedAnswer> finalAnswers = List.from(session.answers);
+            
+            for (var localAns in localSession.answers) {
+              if (localAns.selectedOption != null) {
+                final existingIndex = finalAnswers.indexWhere((a) => a.questionId == localAns.questionId);
+                if (existingIndex == -1) {
+                  finalAnswers.add(localAns);
+                } else if (finalAnswers[existingIndex].selectedOption == null) {
+                  finalAnswers[existingIndex] = localAns;
+                }
+              }
+            }
+            session = session.copyWith(answers: finalAnswers);
+          }
+
           _activeAttemptId =
               session.id.isNotEmpty ? session.id : localSession.id;
           state = AsyncValue.data(session);
@@ -721,7 +740,30 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
     try {
       // 1. Fetch attempt from backend
       final sessionData = await ApiService.getAttemptById(attemptId);
-      final session = QuizSession.fromJson(sessionData);
+      var session = QuizSession.fromJson(sessionData);
+
+      // We must preserve local answers if backend returns selectedOption: null
+      final cached = StorageService.getActiveQuizSession();
+      if (cached != null) {
+        try {
+          final localSession = QuizSession.fromJson(jsonDecode(cached));
+          if (localSession.id == session.id && localSession.answers.isNotEmpty) {
+            List<SubmittedAnswer> finalAnswers = List.from(session.answers);
+            
+            for (var localAns in localSession.answers) {
+              if (localAns.selectedOption != null) {
+                final existingIndex = finalAnswers.indexWhere((a) => a.questionId == localAns.questionId);
+                if (existingIndex == -1) {
+                  finalAnswers.add(localAns);
+                } else if (finalAnswers[existingIndex].selectedOption == null) {
+                  finalAnswers[existingIndex] = localAns;
+                }
+              }
+            }
+            session = session.copyWith(answers: finalAnswers);
+          }
+        } catch (_) {}
+      }
 
       _activeAttemptId = session.id;
       state = AsyncValue.data(session);
