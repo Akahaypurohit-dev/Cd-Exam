@@ -108,8 +108,9 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
     try {
       final sessionData = await ApiService.startAttempt(
         AttemptStartBody(
+          // For template-based attempts, backend expects templateId + mode.
           templateId: templateId,
-          mode: templateId == null ? 'PRACTICE' : null,
+          mode: 'PRACTICE',
           totalQuestions: templateId == null ? (questionCount ?? 10) : null,
           subjects:
               (templateId == null && category != null) ? [category] : null,
@@ -200,7 +201,7 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       final sessionData = await ApiService.startAttempt(
         AttemptStartBody(
           templateId: templateId,
-          mode: templateId == null ? 'PRACTICE' : null,
+          mode: 'PRACTICE',
           subjects:
               (templateId == null && category != null) ? [category] : null,
           difficulty: templateId == null ? difficulty : null,
@@ -243,6 +244,7 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       final sessionData = await ApiService.startAttempt(
         AttemptStartBody(
           templateId: _dailyQuizTemplateId,
+          mode: 'PRACTICE',
         ).toJson(),
       );
       // Pass raw sessionData to fromJson

@@ -462,7 +462,6 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
       final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
       
       bool completedQuickQuizToday = false;
-
       for (var quiz in historyResult) {
         if (quiz.endTime != null) {
           final dateStr = DateFormat('yyyy-MM-dd').format(quiz.endTime!.toLocal());
@@ -482,10 +481,11 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
         return;
       }
 
-      // Quick quiz should run in PRACTICE mode (no daily templateId).
+      // Quick quiz uses a fixed template + PRACTICE mode (backend expects templateId + mode).
       await ref.read(quizSessionProvider.notifier).startQuiz(
             examId: examId,
             questionCount: questionCount,
+            templateId: '69ab8b4165c494ac914a2c39',
           );
 
       if (context.mounted) CustomLoadingOverlay.hide(context);
@@ -497,6 +497,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
           CupertinoPageRoute(
             builder: (context) => ScreenCbtAssessment(
               title: '$questionCount Quick Questions',
+              templateId: '69ab8b4165c494ac914a2c39',
             ),
           ),
         );

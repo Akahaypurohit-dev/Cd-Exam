@@ -306,11 +306,14 @@ class AttemptStartBody {
   });
 
   Map<String, dynamic> toJson() {
-    // Template mode: send ONLY templateId (backend rejects extra fields alongside it)
+    // When a templateId is provided, backend expects both templateId and mode.
     if (templateId != null) {
-      return {'templateId': templateId};
+      return {
+        'templateId': templateId,
+        if (mode != null) 'mode': mode,
+      };
     }
-    // Practice mode: send mode + optional filters
+    // Practice mode without template: send mode + optional filters
     return {
       if (mode != null) 'mode': mode,
       if (totalQuestions != null) 'totalQuestions': totalQuestions,

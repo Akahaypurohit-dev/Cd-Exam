@@ -393,6 +393,7 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                                     ref.read(quizSessionProvider.notifier).startQuiz(
                                       examId: examId,
                                       questionCount: 10,
+                                      templateId: '69ab8b4165c494ac914a2c39',
                                     ).then((_) {
                                       if (context.mounted) {
                                         CustomLoadingOverlay.hide(context);
@@ -402,6 +403,7 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                                           CupertinoPageRoute(
                                             builder: (context) => const ScreenCbtAssessment(
                                               title: '10 Quick Questions',
+                                              templateId: '69ab8b4165c494ac914a2c39',
                                             ),
                                           ),
                                         );
