@@ -18,7 +18,9 @@ import 'screen16_premium_plan.dart';
 import 'screen_bookmarks.dart';
 import 'screen_ai_chat.dart';
 import '../utils/haptic_helper.dart';
+import '../utils/error_handler.dart';
 import '../widgets/bouncing_wrapper.dart';
+import '../widgets/custom_loading_overlay.dart';
 
 class ScreenDashboardHome extends ConsumerStatefulWidget {
   const ScreenDashboardHome({super.key});
@@ -166,7 +168,34 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                           child: GestureDetector(
                             onTap: () {
                               HapticHelper.lightImpact();
-                              // Navigate to Daily Quiz
+                              final examId = ref.read(currentExamIdProvider);
+                              if (examId != null) {
+                                CustomLoadingOverlay.show(context, message: 'Setting up daily quiz...');
+                                ref.read(quizSessionProvider.notifier).startDailyQuiz(examId: examId).then((_) {
+                                  if (context.mounted) {
+                                    CustomLoadingOverlay.hide(context);
+                                    ref.read(currentQuestionIndexProvider.notifier).state = 0;
+                                    Navigator.push(
+                                      context,
+                                      CupertinoPageRoute(
+                                        builder: (context) => const ScreenCbtAssessment(
+                                          title: 'Daily Quiz',
+                                          templateId: '69ab8b4165c494ac914a2c39',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                }).catchError((e) {
+                                  if (context.mounted) {
+                                    CustomLoadingOverlay.hide(context);
+                                    if (e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED') || e.toString().contains('429')) {
+                                      ErrorHandler.show(context, 'Failed to load, try again later (1 per day limit)');
+                                    } else {
+                                      ErrorHandler.show(context, 'Failed to start daily quiz: ${e.toString().replaceAll('Exception:', '')}');
+                                    }
+                                  }
+                                });
+                              }
                             },
                             child: _buildActionButton(
                               'Daily Quiz',
@@ -358,7 +387,36 @@ class _ScreenDashboardHomeState extends ConsumerState<ScreenDashboardHome>
                               child: GestureDetector(
                                 onTap: () {
                                   HapticHelper.lightImpact();
-                                  // Navigate to 10 Quick Questions
+                                  final examId = ref.read(currentExamIdProvider);
+                                  if (examId != null) {
+                                    CustomLoadingOverlay.show(context, message: 'Setting up quiz...');
+                                    ref.read(quizSessionProvider.notifier).startQuiz(
+                                      examId: examId,
+                                      questionCount: 10,
+                                    ).then((_) {
+                                      if (context.mounted) {
+                                        CustomLoadingOverlay.hide(context);
+                                        ref.read(currentQuestionIndexProvider.notifier).state = 0;
+                                        Navigator.push(
+                                          context,
+                                          CupertinoPageRoute(
+                                            builder: (context) => const ScreenCbtAssessment(
+                                              title: '10 Quick Questions',
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    }).catchError((e) {
+                                      if (context.mounted) {
+                                        CustomLoadingOverlay.hide(context);
+                                        if (e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED') || e.toString().contains('429')) {
+                                          ErrorHandler.show(context, 'Failed to load, try again later (1 per day limit)');
+                                        } else {
+                                          ErrorHandler.show(context, 'Failed to start quiz: ${e.toString().replaceAll('Exception:', '')}');
+                                        }
+                                      }
+                                    });
+                                  }
                                 },
                                 child: _buildQuizItem(
                                   '10 Quick Questions',
@@ -919,7 +977,7 @@ class _DashboardFireWidgetState extends State<_DashboardFireWidget>
   void initState() {
     super.initState();
     _controller = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1000))
+        vsync: this, duration: const Duration(milliseconds: 1500))
       ..repeat(reverse: true);
   }
 
@@ -934,72 +992,56 @@ class _DashboardFireWidgetState extends State<_DashboardFireWidget>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        return CustomPaint(
-          painter: _FirePainter(_controller.value, widget.streakCount),
-          size: const Size(40, 50),
+        final scale = 1.0 + (_controller.value * 0.1); 
+        return Transform.scale(
+          scale: scale,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              ShaderMask(
+                shaderCallback: (bounds) => const LinearGradient(
+                  colors: [Color(0xFFFFD700), Color(0xFFFF8C00), Color(0xFFFF4500)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ).createShader(bounds),
+                child: const Icon(
+                  Icons.local_fire_department_rounded,
+                  color: Colors.white,
+                  size: 56,
+                ),
+              ),
+              Positioned(
+                bottom: -4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFFF8C00), width: 1.5),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    widget.streakCount.toString(),
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFFF8C00),
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
   }
-}
-
-class _FirePainter extends CustomPainter {
-  final double animationValue;
-  final int streakCount;
-
-  _FirePainter(this.animationValue, this.streakCount);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint paintList = Paint()..style = PaintingStyle.fill;
-
-    // Create a path for the flame
-    final Path path = Path();
-
-    // Base width
-    double w = size.width;
-    double h = size.height;
-
-    // Dynamic height based on animation
-    double flicker = animationValue * 4;
-
-    // Draw outer flame (Orange)
-    paintList.color = AppColors.accentOrange;
-    path.moveTo(w * 0.5, h);
-    path.quadraticBezierTo(w * 0.8, h * 0.8, w, h * 0.6);
-    path.quadraticBezierTo(w, h * 0.3, w * 0.5, 0 + flicker);
-    path.quadraticBezierTo(0, h * 0.3, 0, h * 0.6);
-    path.quadraticBezierTo(w * 0.2, h * 0.8, w * 0.5, h);
-    path.close();
-    canvas.drawPath(path, paintList);
-
-    // Draw inner flame (Yellow)
-    final Path innerPath = Path();
-    paintList.color = AppColors.accentYellow;
-    double margin = 8.0;
-
-    innerPath.moveTo(w * 0.5, h - 5);
-    innerPath.quadraticBezierTo(w * 0.8 - margin, h * 0.8, w - margin, h * 0.6);
-    innerPath.quadraticBezierTo(
-        w - margin, h * 0.3 + margin, w * 0.5, 10 + flicker);
-    innerPath.quadraticBezierTo(margin, h * 0.3 + margin, margin, h * 0.6);
-    innerPath.quadraticBezierTo(w * 0.2 + margin, h * 0.8, w * 0.5, h - 5);
-    innerPath.close();
-
-    canvas.drawPath(innerPath, paintList);
-
-    // Add text (streak count) in the center
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: streakCount.toString(),
-        style: AppTextStyles.h3.copyWith(color: Colors.white, fontSize: 16),
-      ),
-      textDirection: TextDirection.ltr,
-    );
-    textPainter.layout();
-    textPainter.paint(canvas, Offset(w * 0.5 - textPainter.width / 2, h * 0.6));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }

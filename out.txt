@@ -1,2 +1,0 @@
-Running Gradle task 'bundleRelease'...                             15.8s
-√ Built build\app\outputs\bundle\release\app-release.aab (77.4MB)

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:animate_do/animate_do.dart';
+import 'package:intl/intl.dart';
 import '../widgets/common_header.dart';
 import '../utils/haptic_helper.dart';
 
@@ -23,6 +24,7 @@ class ScreenQuizzes extends ConsumerStatefulWidget {
 
 class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
   // Navigation index is managed by provider
+  static const String _dailyQuizTemplateId = '69ab8b4165c494ac914a2c39';
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +91,7 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
                     _buildQuizCard(
                       context: context,
                       title: 'Daily Quiz',
-                      subtitle: '(10 Questions)',
+                      subtitle: '(20 Questions)',
                       isLocked: false,
                       onTap: () => _startDailyQuiz(context),
                       index: 0,
@@ -387,41 +389,57 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
       return;
     }
 
-    // Show loading dialog
     CustomLoadingOverlay.show(context, message: 'Setting up daily quiz...');
 
     try {
+      // Local check for Start Assessment constraint
+      final historyResult = await ref.read(quizHistoryProvider((page: 1, limit: 50, completedOnly: true)).future);
+      final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      bool completedStartAssessmentToday = false;
+
+      for (var quiz in historyResult) {
+        if (quiz.endTime != null) {
+          final dateStr = DateFormat('yyyy-MM-dd').format(quiz.endTime!.toLocal());
+          // Daily Quiz is identified by its templateId
+          if (dateStr == todayStr && quiz.templateId == _dailyQuizTemplateId) {
+            completedStartAssessmentToday = true;
+            break;
+          }
+        }
+      }
+
+      if (completedStartAssessmentToday) {
+        if (context.mounted) {
+          CustomLoadingOverlay.hide(context);
+          _showError(context, 'Failed to load, try again later (1 per day limit)');
+        }
+        return;
+      }
+
       // Start daily quiz
       await ref.read(quizSessionProvider.notifier).startDailyQuiz(
             examId: examId,
           );
 
-      // Close loading dialog
       if (context.mounted) CustomLoadingOverlay.hide(context);
-
-      // Reset index for daily quiz
       ref.read(currentQuestionIndexProvider.notifier).state = 0;
 
-      // Navigate to quiz screen
       if (context.mounted) {
         Navigator.push(
           context,
           CupertinoPageRoute(
             builder: (context) => const ScreenCbtAssessment(
-              title: 'Quizzes',
-              templateId: '69ab8b4165c494ac914a2c39',
+              title: 'Daily Quiz',
+              templateId: _dailyQuizTemplateId,
             ),
           ),
         );
       }
     } catch (e) {
-      // Close loading dialog
       if (context.mounted) CustomLoadingOverlay.hide(context);
-      // Show error
       if (context.mounted) {
-        if (e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED') ||
-            e.toString().contains('429')) {
-          _showError(context, 'Failed to load assessment (1 per day limit reached)');
+        if (e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED') || e.toString().contains('429')) {
+          _showError(context, 'Failed to load, try again later (1 per day limit)');
         } else {
           _showError(context, 'Failed to start daily quiz: ${e.toString().replaceAll('Exception:', '')}');
         }
@@ -436,43 +454,58 @@ class _ScreenQuizzesState extends ConsumerState<ScreenQuizzes> {
       return;
     }
 
-    // Show loading dialog
     CustomLoadingOverlay.show(context, message: 'Setting up quiz...');
 
     try {
-      // Start quick quiz
+      // Local history checks
+      final historyResult = await ref.read(quizHistoryProvider((page: 1, limit: 50, completedOnly: true)).future);
+      final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      
+      bool completedQuickQuizToday = false;
+
+      for (var quiz in historyResult) {
+        if (quiz.endTime != null) {
+          final dateStr = DateFormat('yyyy-MM-dd').format(quiz.endTime!.toLocal());
+          if (dateStr == todayStr) {
+            if (quiz.questionCount == 10 && quiz.templateId == null) {
+              completedQuickQuizToday = true;
+            }
+          }
+        }
+      }
+
+      if (completedQuickQuizToday && questionCount == 10) {
+        if (context.mounted) {
+          CustomLoadingOverlay.hide(context);
+          _showError(context, 'Failed to load quiz');
+        }
+        return;
+      }
+
+      // Quick quiz should run in PRACTICE mode (no daily templateId).
       await ref.read(quizSessionProvider.notifier).startQuiz(
             examId: examId,
             questionCount: questionCount,
-            templateId: '69ab8b4165c494ac914a2c39',
           );
 
-      // Close loading dialog
       if (context.mounted) CustomLoadingOverlay.hide(context);
-
-      // Reset index to 0 for new quiz
       ref.read(currentQuestionIndexProvider.notifier).state = 0;
 
-      // Navigate to quiz screen
       if (context.mounted) {
         Navigator.push(
           context,
           CupertinoPageRoute(
-            builder: (context) => const ScreenCbtAssessment(
-              title: 'Quizzes',
-              templateId: '69ab8b4165c494ac914a2c39',
+            builder: (context) => ScreenCbtAssessment(
+              title: '$questionCount Quick Questions',
             ),
           ),
         );
       }
     } catch (e) {
-      // Close loading dialog
       if (context.mounted) CustomLoadingOverlay.hide(context);
-      // Show error
       if (context.mounted) {
-        if (e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED') ||
-            e.toString().contains('429')) {
-          _showError(context, 'Failed to load assessment (1 per day limit reached)');
+        if (e.toString().contains('ATTEMPT_DAILY_LIMIT_REACHED') || e.toString().contains('429')) {
+          _showError(context, 'Failed to load, try again later (1 per day limit)');
         } else {
           _showError(context, 'Failed to start quiz: ${e.toString().replaceAll('Exception:', '')}');
         }

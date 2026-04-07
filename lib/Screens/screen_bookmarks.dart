@@ -10,6 +10,7 @@ import '../models/question_model.dart';
 import '../services/ai_service.dart';
 import '../widgets/error_illustration.dart';
 import '../utils/haptic_helper.dart';
+import '../services/storage_service.dart';
 
 class ScreenBookmarks extends ConsumerStatefulWidget {
   const ScreenBookmarks({super.key});
@@ -68,40 +69,57 @@ class _ScreenBookmarksState extends ConsumerState<ScreenBookmarks> {
           ),
         ],
       ),
-      body: bookmarksAsync.when(
-        data: (response) {
-          final items = response.items;
-          if (items.isEmpty) return _buildEmptyState();
-
-          return ListView.builder(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final bookmark = items[index];
-              return FadeInUp(
-                duration: const Duration(milliseconds: 400),
-                delay: Duration(milliseconds: index * 50),
-                child: _QuestionCard(
-                  question: bookmark.question,
-                  onUnbookmark: () {
-                    HapticHelper.lightImpact();
-                    ref
-                        .read(bookmarkStatusProvider(bookmark.question.id)
-                            .notifier)
-                        .toggle();
-                  },
-                ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        child: bookmarksAsync.when(
+          data: (response) {
+            final items = response.items;
+            if (items.isEmpty) {
+              return KeyedSubtree(
+                key: const ValueKey('empty_state'),
+                child: _buildEmptyState(),
               );
-            },
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => ErrorIllustration(
-          type: IllustrationType.error,
-          title: 'Error Loading Bookmarks',
-          message: error.toString(),
-          onRetry: () => ref.refresh(bookmarksProvider),
+            }
+
+            return ListView.builder(
+              key: const ValueKey('bookmarks_list'),
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final bookmark = items[index];
+                return FadeInUp(
+                  key: ValueKey('anim_${bookmark.question.id}'),
+                  duration: const Duration(milliseconds: 400),
+                  delay: Duration(milliseconds: (index * 50).clamp(0, 500)),
+                  child: _QuestionCard(
+                    key: ValueKey('card_${bookmark.question.id}'),
+                    question: bookmark.question,
+                    onUnbookmark: () {
+                      HapticHelper.lightImpact();
+                      ref
+                          .read(bookmarkStatusProvider(bookmark.question.id)
+                              .notifier)
+                          .toggle();
+                    },
+                  ),
+                );
+              },
+            );
+          },
+          loading: () => const Center(
+            key: ValueKey('loading'),
+            child: CircularProgressIndicator(),
+          ),
+          error: (error, stack) => KeyedSubtree(
+            key: const ValueKey('error'),
+            child: ErrorIllustration(
+              type: IllustrationType.error,
+              title: 'Error Loading Bookmarks',
+              message: error.toString(),
+              onRetry: () => ref.refresh(bookmarksProvider),
+            ),
+          ),
         ),
       ),
     );
@@ -119,7 +137,7 @@ class _ScreenBookmarksState extends ConsumerState<ScreenBookmarks> {
 class _QuestionCard extends StatefulWidget {
   final Question question;
   final VoidCallback? onUnbookmark;
-  const _QuestionCard({required this.question, this.onUnbookmark});
+  const _QuestionCard({super.key, required this.question, this.onUnbookmark});
 
   @override
   State<_QuestionCard> createState() => _QuestionCardState();
@@ -131,6 +149,18 @@ class _QuestionCardState extends State<_QuestionCard> {
   bool _isExplaining = false;
 
   void _explainWithAi() async {
+    final cachedExpl = StorageService.getCachedAiExplanation(widget.question.id);
+    if (cachedExpl != null && cachedExpl.isNotEmpty) {
+      if (mounted) {
+        setState(() {
+          _showExplanation = true;
+          _isExplaining = false;
+          _aiExplanation = cachedExpl;
+        });
+      }
+      return;
+    }
+
     setState(() {
       _showExplanation = true;
       _isExplaining = true;
@@ -139,12 +169,18 @@ class _QuestionCardState extends State<_QuestionCard> {
 
     try {
       await for (final response in AiService.streamExplain(
-          AiExplainRequest(questionId: widget.question.id))) {
+          AiExplainRequest(
+            questionId: widget.question.id,
+            prompt: 'Please provide a detailed and proper explanation.'
+          ))) {
         debugPrint('Chunk: ${response.text}');
         if (mounted) {
           setState(() {
             _aiExplanation += response.text;
-            if (response.done) _isExplaining = false;
+            if (response.done) {
+              _isExplaining = false;
+              StorageService.cacheAiExplanation(widget.question.id, _aiExplanation);
+            }
           });
         }
       }
@@ -286,7 +322,13 @@ class _QuestionCardState extends State<_QuestionCard> {
               TextButton.icon(
                 onPressed: () {
                   HapticHelper.lightImpact();
-                  if (!_showExplanation) _explainWithAi();
+                  if (!_showExplanation) {
+                    if (_aiExplanation.isNotEmpty) {
+                      setState(() => _showExplanation = true);
+                    } else {
+                      _explainWithAi();
+                    }
+                  }
                 },
                 icon: const Icon(Icons.auto_awesome, size: 18),
                 label: Text(_isExplaining ? 'Thinking...' : 'AI Explain'),

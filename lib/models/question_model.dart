@@ -12,8 +12,8 @@ class QuestionOption {
 
   factory QuestionOption.fromJson(Map<String, dynamic> json) {
     return QuestionOption(
-      key: json['key'] as String,
-      text: json['text'] as String,
+      key: json['key']?.toString() ?? '',
+      text: json['text']?.toString() ?? '',
     );
   }
 
@@ -54,8 +54,8 @@ class QuestionMetadata {
 
   factory QuestionMetadata.fromJson(Map<String, dynamic> json) {
     return QuestionMetadata(
-      category: json['category'] as String,
-      difficulty: json['difficulty'] as String,
+      category: json['category']?.toString() ?? 'General',
+      difficulty: json['difficulty']?.toString() ?? 'medium',
       tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
     );
   }
@@ -125,11 +125,11 @@ class Question {
         ));
       } else if (optRaw is Map) {
         final optMap = optRaw as Map<String, dynamic>;
-        final String key = optMap['key'] as String? ?? generatedKey;
+        final String key = optMap['key']?.toString() ?? generatedKey;
 
         parsedOptions.add(QuestionOption(
           key: key,
-          text: optMap['text'] as String? ?? '',
+          text: optMap['text']?.toString() ?? '',
         ));
 
         // Look for isCorrect to establish correctAnswer if not explicitly given
@@ -140,19 +140,19 @@ class Question {
     }
 
     return Question(
-      id: json['_id'] as String? ?? json['id'] as String? ?? '',
-      examId: json['examId'] as String? ?? '',
-      content: json['question'] as String? ??
-          json['question_text'] as String? ??
-          json['content'] as String? ??
+      id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+      examId: json['examId']?.toString() ?? '',
+      content: json['question']?.toString() ??
+          json['question_text']?.toString() ??
+          json['content']?.toString() ??
           '',
       options: parsedOptions,
-      correctAnswer: json['correctAnswer'] as String? ?? correctKey,
-      explanation: json['explanation'] as String?,
+      correctAnswer: json['correctAnswer']?.toString() ?? correctKey,
+      explanation: json['explanation']?.toString(),
       metadata: json['metadata'] != null
           ? QuestionMetadata.fromJson(json['metadata'] as Map<String, dynamic>)
           : QuestionMetadata(
-              category: json['examSubjectSlug'] as String? ?? 'General',
+              category: json['examSubjectSlug']?.toString() ?? 'General',
               difficulty: 'medium',
               tags: []),
     );

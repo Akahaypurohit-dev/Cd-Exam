@@ -1,0 +1,111 @@
+﻿diff --git a/lib/services/ai_service.dart b/lib/services/ai_service.dart
+index e0b8944..91a7bf7 100644
+--- a/lib/services/ai_service.dart
++++ b/lib/services/ai_service.dart
+@@ -15,34 +15,31 @@ class AiService {
+   /// Stream AI Chat response
+   static Stream<AiTextResponse> streamChat(AiChatRequest request) async* {
+     try {
+-      final response = await _dio.post(
++      final response = await _dio.post<ResponseBody>(
+         ApiEndpoints.aiChatStream,
+         data: request.toJson(),
+         options: Options(responseType: ResponseType.stream),
+       );
+ 
+-      final stream = response.data.stream as Stream<List<int>>;
++      if (response.data == null) return;
++
++      final stream = const LineSplitter().bind(utf8.decoder.bind(response.data!.stream));
+       
+-      await for (final chunk in stream) {
+-        final decoded = utf8.decode(chunk);
+-        final lines = decoded.split('\n');
++      await for (final line in stream) {
++        if (line.trim().isEmpty) continue;
+         
+-        for (final line in lines) {
+-          if (line.isEmpty) continue;
+-          
+-          try {
+-            // Usually JSON lines or SSE format
+-            final jsonStr = line.startsWith('data: ') ? line.substring(6) : line;
+-            if (jsonStr.trim() == '[DONE]') {
+-              yield AiTextResponse(text: '', done: true);
+-              continue;
+-            }
+-            
+-            final Map<String, dynamic> data = json.decode(jsonStr);
+-            yield AiTextResponse.fromJson(data);
+-          } catch (e) {
+-            debugPrint('ΓÜá∩╕Å Error parsing AI chunk: $e');
++        try {
++          // Usually JSON lines or SSE format
++          final jsonStr = line.startsWith('data: ') ? line.substring(6) : line;
++          if (jsonStr.trim() == '[DONE]') {
++            yield AiTextResponse(text: '', done: true);
++            continue;
+           }
++          
++          final Map<String, dynamic> data = json.decode(jsonStr);
++          yield AiTextResponse.fromJson(data);
++        } catch (e) {
++          debugPrint('ΓÜá∩╕Å Error parsing AI chunk: $e');
+         }
+       }
+     } catch (e) {
+@@ -54,33 +51,30 @@ class AiService {
+   /// Stream Question Explanation
+   static Stream<AiTextResponse> streamExplain(AiExplainRequest request) async* {
+     try {
+-      final response = await _dio.post(
++      final response = await _dio.post<ResponseBody>(
+         ApiEndpoints.aiExplainStream,
+         data: request.toJson(),
+         options: Options(responseType: ResponseType.stream),
+       );
+ 
+-      final stream = response.data.stream as Stream<List<int>>;
++      if (response.data == null) return;
++
++      final stream = const LineSplitter().bind(utf8.decoder.bind(response.data!.stream));
+       
+-      await for (final chunk in stream) {
+-        final decoded = utf8.decode(chunk);
+-        final lines = decoded.split('\n');
++      await for (final line in stream) {
++        if (line.trim().isEmpty) continue;
+         
+-        for (final line in lines) {
+-          if (line.isEmpty) continue;
+-          
+-          try {
+-            final jsonStr = line.startsWith('data: ') ? line.substring(6) : line;
+-            if (jsonStr.trim() == '[DONE]') {
+-              yield AiTextResponse(text: '', done: true);
+-              continue;
+-            }
+-            
+-            final Map<String, dynamic> data = json.decode(jsonStr);
+-            yield AiTextResponse.fromJson(data);
+-          } catch (e) {
+-            debugPrint('ΓÜá∩╕Å Error parsing AI Explain chunk: $e');
++        try {
++          final jsonStr = line.startsWith('data: ') ? line.substring(6) : line;
++          if (jsonStr.trim() == '[DONE]') {
++            yield AiTextResponse(text: '', done: true);
++            continue;
+           }
++          
++          final Map<String, dynamic> data = json.decode(jsonStr);
++          yield AiTextResponse.fromJson(data);
++        } catch (e) {
++          debugPrint('ΓÜá∩╕Å Error parsing AI Explain chunk: $e');
+         }
+       }
+     } catch (e) {
+@@ -89,3 +83,4 @@ class AiService {
+     }
+   }
+ }
++

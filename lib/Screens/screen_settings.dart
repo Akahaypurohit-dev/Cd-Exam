@@ -5,12 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cd_exam/providers/settings_provider.dart';
+import 'package:cd_exam/providers/exam_provider.dart';
 import 'package:cd_exam/providers/auth_provider.dart';
 import 'package:cd_exam/services/auth_service.dart';
-import 'package:cd_exam/Screens/screen_login.dart';
+
 import 'package:cd_exam/utils/haptic_helper.dart';
 import 'package:cd_exam/config/app_colors.dart';
 import 'package:cd_exam/config/app_text_styles.dart';
+import 'package:cd_exam/Screens/screen6_assessment_welcome.dart';
+import 'package:cd_exam/providers/user_provider.dart';
+import 'package:cd_exam/providers/quiz_provider.dart';
+import 'package:cd_exam/providers/app_init_provider.dart';
 
 // Import newly created screens
 import 'package:cd_exam/Screens/screen_contact_us.dart';
@@ -483,65 +488,40 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                       ),
                     ),
                     SizedBox(height: 24.h),
-                    // Categories
-                    _buildCategoryCheckbox(
-                      'I. Project Management Fundamentals and Core Concepts',
-                      currentSelections,
-                      (val) {
-                        setState(() {
-                          if (val!) {
-                            currentSelections.add(
-                                'I. Project Management Fundamentals and Core Concepts');
-                          } else {
-                            currentSelections.remove(
-                                'I. Project Management Fundamentals and Core Concepts');
-                          }
-                        });
-                      },
-                    ),
-                    _buildCategoryCheckbox(
-                      'II. Predictive, Plan-Based Methodologies',
-                      currentSelections,
-                      (val) {
-                        setState(() {
-                          if (val!) {
-                            currentSelections.add(
-                                'II. Predictive, Plan-Based Methodologies');
-                          } else {
-                            currentSelections.remove(
-                                'II. Predictive, Plan-Based Methodologies');
-                          }
-                        });
-                      },
-                    ),
-                    _buildCategoryCheckbox(
-                      'III. Agile Frameworks/Methodologies',
-                      currentSelections,
-                      (val) {
-                        setState(() {
-                          if (val!) {
-                            currentSelections
-                                .add('III. Agile Frameworks/Methodologies');
-                          } else {
-                            currentSelections
-                                .remove('III. Agile Frameworks/Methodologies');
-                          }
-                        });
-                      },
-                    ),
-                    _buildCategoryCheckbox(
-                      'IV. Business Analysis Frameworks',
-                      currentSelections,
-                      (val) {
-                        setState(() {
-                          if (val!) {
-                            currentSelections
-                                .add('IV. Business Analysis Frameworks');
-                          } else {
-                            currentSelections
-                                .remove('IV. Business Analysis Frameworks');
-                          }
-                        });
+                    SizedBox(height: 24.h),
+                    // Categories dynamically built
+                    Consumer(
+                      builder: (context, ref, child) {
+                        final subjectsAsync = ref.watch(userSubjectsProvider);
+                        return subjectsAsync.when(
+                          data: (subjects) {
+                            if (subjects.isEmpty) {
+                              return const Text('No categories available.');
+                            }
+                            return Column(
+                              children: subjects.map((subject) {
+                                return _buildCategoryCheckbox(
+                                  subject.name,
+                                  currentSelections.contains(subject.id),
+                                  (val) {
+                                    setState(() {
+                                      if (val == true) {
+                                        currentSelections.add(subject.id);
+                                      } else {
+                                        currentSelections.remove(subject.id);
+                                      }
+                                    });
+                                  },
+                                );
+                              }).toList(),
+                            );
+                          },
+                          loading: () => const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: CircularProgressIndicator(),
+                          ),
+                          error: (e, st) => Text('Error loading subjects'),
+                        );
                       },
                     ),
 
@@ -756,13 +736,9 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
 
   Widget _buildCategoryCheckbox(
     String title,
-    List<String> currentSelections,
+    bool isChecked,
     ValueChanged<bool?> onChanged,
   ) {
-    // Check if strict match or line-broken match
-    // Ideally use keys or exact strings.
-    // Logic: check if currentSelections contains title.
-    bool isChecked = currentSelections.contains(title);
 
     return Padding(
       padding: EdgeInsets.only(bottom: 12.h),
@@ -927,11 +903,11 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                   // Close loading indicator first to prevent context issues after routing
                   CustomLoadingOverlay.hide(context);
 
-                  // Navigate directly to the Login screen
+                  // Navigate directly to Screen6AssessmentWelcome
                   Navigator.pushAndRemoveUntil(
                     context,
                     CupertinoPageRoute(
-                      builder: (context) => const ScreenLogin(),
+                      builder: (context) => const Screen6AssessmentWelcome(),
                     ),
                     (route) => false,
                   );
@@ -940,6 +916,13 @@ class _ScreenSettingsState extends ConsumerState<ScreenSettings> {
                   Future.microtask(() {
                     ref.invalidate(currentUserProvider);
                     ref.invalidate(authStateProvider);
+                    ref.invalidate(userInfoProvider);
+                    ref.invalidate(settingsProvider);
+                    ref.invalidate(userSubjectsProvider);
+                    ref.invalidate(userExamMeProvider);
+                    ref.invalidate(currentExamIdProvider);
+                    ref.invalidate(assessmentCompletionProvider);
+                    ref.invalidate(quizSessionProvider);
                   });
                 } catch (e) {
                   // Close loading indicator

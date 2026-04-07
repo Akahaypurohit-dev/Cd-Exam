@@ -38,6 +38,7 @@ final quizHistoryProvider = FutureProvider.family<List<QuizSession>,
 class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
   final Ref _ref;
   String? _activeAttemptId; // Explicitly store the current attemptId
+  static const String _dailyQuizTemplateId = '69ab8b4165c494ac914a2c39';
 
   QuizSessionNotifier(this._ref) : super(const AsyncValue.data(null));
 
@@ -241,7 +242,7 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
     try {
       final sessionData = await ApiService.startAttempt(
         AttemptStartBody(
-          templateId: '69ab8b4165c494ac914a2c39',
+          templateId: _dailyQuizTemplateId,
         ).toJson(),
       );
       // Pass raw sessionData to fromJson
@@ -262,7 +263,8 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       await _saveLocalSession(session);
     } catch (e, stack) {
       if (e.toString().contains('429')) {
-        debugPrint('⚠️ 429 Handle: Recovering existing session for template: 69ab8b4165c494ac914a2c39');
+        debugPrint(
+            '⚠️ 429 Handle: Recovering existing session for Daily Quiz (template: $_dailyQuizTemplateId)');
         try {
           final history = await ApiService.getQuizHistory(
             examId: examId,
@@ -274,7 +276,7 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
           final existingAttempt = history.firstWhere(
             (attempt) => 
                attempt is Map<String, dynamic> && 
-               attempt['templateId'] == '69ab8b4165c494ac914a2c39',
+               attempt['templateId'] == _dailyQuizTemplateId,
             orElse: () => null,
           );
           
@@ -783,7 +785,8 @@ class QuizSessionNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
       
       for (int i = 0; i < session.questions.length; i++) {
         final q = session.questions[i];
-        if (i <= resumeIndex) {
+        final bool hasAnswerData = session.answers.any((a) => a.questionId == q.id);
+        if (i <= resumeIndex || hasAnswerData) {
           visited.add(q.id);
         }
         // Assuming there isn't a robust 'marked for review' server field natively synced right now 

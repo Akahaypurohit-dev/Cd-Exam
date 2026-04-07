@@ -29,6 +29,17 @@ class ScreenStats extends ConsumerStatefulWidget {
 }
 
 class _ScreenStatsState extends ConsumerState<ScreenStats> {
+  String _formatSubjectName(String raw) {
+    if (raw.isEmpty) return 'Unknown Area';
+    return raw
+        .replaceAll('_', ' ')
+        .replaceAll('-', ' ')
+        .split(' ')
+        .where((s) => s.isNotEmpty)
+        .map((s) => s[0].toUpperCase() + s.substring(1).toLowerCase())
+        .join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final dashboardAsync = ref.watch(dashboardStatsProvider);
@@ -373,62 +384,107 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
           const SizedBox(height: 20),
           SizedBox(
             height: 150,
-            child: BarChart(
-              BarChartData(
-                maxY: safeMaxY,
-                barGroups: items.asMap().entries.map((e) {
-                  return BarChartGroupData(
-                    x: e.key,
-                    barRods: [
-                      BarChartRodData(
-                        toY: e.value.questionsCount.toDouble(),
-                        color: const Color(0xFF2563EB),
-                        width: 14,
-                        borderRadius: BorderRadius.circular(4),
-                      )
-                    ],
-                  );
-                }).toList(),
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 24,
-                      getTitlesWidget: (value, meta) {
-                        final idx = value.toInt();
-                        if (idx < 0 || idx >= items.length)
-                          return const SizedBox.shrink();
-                        
-                        // Show all dates if fewer than 8 items, else skip some evenly
-                        final step = (items.length / 6).ceil();
-                        if (idx % step != 0 && idx != items.length - 1 && idx != 0) {
-                          return const SizedBox.shrink();
-                        }
-                          
-                        final date = DateTime.tryParse(items[idx].date);
-                        final label = date != null ? DateFormat('MMM d').format(date) : '';
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 8.0),
-                          child: Text(label,
-                              style: GoogleFonts.poppins(
-                                  fontSize: 10, 
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade700)),
+            child: items.isEmpty
+                ? Center(
+                    child: Text('No activity data to display',
+                        style: GoogleFonts.poppins(
+                            color: isDark ? Colors.grey.shade500 : Colors.grey.shade400,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500)),
+                  )
+                : BarChart(
+                    BarChartData(
+                      alignment: items.length == 1 
+                          ? BarChartAlignment.center 
+                          : BarChartAlignment.spaceEvenly,
+                      maxY: safeMaxY,
+                      barGroups: items.asMap().entries.map((e) {
+                         // Add a tiny toY (e.g. 0.05) if 0 so the bar still shows a minimal tick 
+                         // instead of being completely invisible.
+                        double val = e.value.questionsCount.toDouble();
+                        if (val == 0) val = safeMaxY * 0.02; // 2% minimum height for 0
+                        return BarChartGroupData(
+                          x: e.key,
+                          barRods: [
+                            BarChartRodData(
+                              toY: val,
+                              color: e.value.questionsCount == 0 
+                                  ? (isDark ? Colors.grey.shade700 : Colors.grey.shade300) 
+                                  : const Color(0xFF2563EB),
+                              width: 16,
+                              borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(4), 
+                                  topRight: Radius.circular(4)),
+                              backDrawRodData: BackgroundBarChartRodData(
+                                show: true,
+                                toY: safeMaxY,
+                                color: isDark 
+                                    ? AppColors.darkBackground 
+                                    : Colors.grey.shade50,
+                              ),
+                            )
+                          ],
                         );
-                      },
+                      }).toList(),
+                      gridData: FlGridData(
+                        show: true,
+                        drawVerticalLine: false,
+                        getDrawingHorizontalLine: (value) => FlLine(
+                          color: isDark ? AppColors.darkBorder : Colors.grey.shade200,
+                          strokeWidth: 1,
+                        ),
+                      ),
+                      borderData: FlBorderData(show: false),
+                      titlesData: FlTitlesData(
+                        show: true,
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 30,
+                            getTitlesWidget: (value, meta) {
+                              if (value % (safeMaxY / 2).ceil() != 0 && value != safeMaxY && value != 0) return const SizedBox.shrink();
+                              return Text(value.toInt().toString(),
+                                  style: GoogleFonts.poppins(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                      color: isDark ? Colors.grey.shade500 : Colors.grey.shade600));
+                            },
+                          ),
+                        ),
+                        topTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false)),
+                        rightTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false)),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 24,
+                            getTitlesWidget: (value, meta) {
+                              final idx = value.toInt();
+                              if (idx < 0 || idx >= items.length)
+                                return const SizedBox.shrink();
+                              
+                              final step = (items.length / 6).ceil();
+                              if (idx % step != 0 && idx != items.length - 1 && idx != 0) {
+                                return const SizedBox.shrink();
+                              }
+                                
+                              final date = DateTime.tryParse(items[idx].date);
+                              final label = date != null ? DateFormat('MMM d').format(date) : '';
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 8.0),
+                                child: Text(label,
+                                    style: GoogleFonts.poppins(
+                                        fontSize: 10, 
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade700)),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
           ),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -484,7 +540,7 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
           const SizedBox(height: 24),
           SizedBox(
             height: 180,
-            child: _buildTrendLineChart(trend.items),
+            child: _buildTrendLineChart(context, trend.items),
           ),
           const SizedBox(height: 12),
           Center(
@@ -528,17 +584,68 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
     );
   }
 
-  Widget _buildTrendLineChart(List<TrendEntry> items) {
+  Widget _buildTrendLineChart(BuildContext context, List<TrendEntry> items) {
     if (items.isEmpty) return const SizedBox.shrink();
 
     // Sort items by date ASC for chart
     final sortedItems = List<TrendEntry>.from(items)
       ..sort((a, b) => a.date.compareTo(b.date));
 
+    final spots = sortedItems
+        .asMap()
+        .entries
+        .map((e) => FlSpot(e.key.toDouble(), e.value.accuracy))
+        .toList();
+
+    // LineChart needs at least 2 points to draw correctly without crashing or looking weird
+    if (spots.length == 1) {
+      spots.add(FlSpot(1.0, spots.first.y));
+    }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return LineChart(
       LineChartData(
-        gridData: const FlGridData(show: false),
-        titlesData: const FlTitlesData(show: false),
+        minY: 0,
+        maxY: 100,
+        minX: 0,
+        maxX: spots.length > 1 ? (spots.length - 1).toDouble() : 1.0,
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          horizontalInterval: 25,
+          getDrawingHorizontalLine: (value) => FlLine(
+            color: isDark ? AppColors.darkBorder : Colors.grey.shade200,
+            strokeWidth: 1,
+            dashArray: [5, 5],
+          ),
+        ),
+        titlesData: FlTitlesData(
+          show: true,
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              interval: 25,
+              reservedSize: 36,
+              getTitlesWidget: (value, meta) {
+                if (value == 0 || value == 25 || value == 50 || value == 75 || value == 100) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8.0, top: 4.0),
+                    child: Text('${value.toInt()}%',
+                        style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: isDark ? Colors.grey.shade500 : Colors.grey.shade600)),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
         borderData: FlBorderData(show: false),
         lineTouchData: LineTouchData(
           enabled: true,
@@ -563,7 +670,7 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
             getTooltipItems: (touchedSpots) {
               return touchedSpots.map((LineBarSpot touchedSpot) {
                 return LineTooltipItem(
-                  touchedSpot.y.toStringAsFixed(1),
+                  touchedSpot.y.toStringAsFixed(1) + '%',
                   const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                 );
               }).toList();
@@ -572,16 +679,20 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
         ),
         lineBarsData: [
           LineChartBarData(
-            spots: sortedItems
-                .asMap()
-                .entries
-                .map((e) => FlSpot(e.key.toDouble(), e.value.accuracy))
-                .toList(),
+            spots: spots,
             isCurved: true,
             color: const Color(0xFF2563EB),
-            barWidth: 5,
+            barWidth: 4,
             isStrokeCapRound: true,
-            dotData: const FlDotData(show: false),
+            dotData: FlDotData(
+              show: true,
+              getDotPainter: (spot, percent, barData, index) =>
+                  FlDotCirclePainter(
+                      radius: 3, 
+                      color: const Color(0xFF2563EB), 
+                      strokeWidth: 2, 
+                      strokeColor: isDark ? AppColors.darkCardBackground : Colors.white),
+            ),
             belowBarData: BarAreaData(
               show: true,
               color: const Color(0xFF2563EB).withOpacity(0.15),
@@ -866,11 +977,21 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
     // Use the standalone subjectStats if available, fallback to nested dashboard stats
     final subjectPerformance =
         subjectStats.isNotEmpty ? subjectStats : stats.subjectPerformance;
-    // Strictly filter for 0% accuracy subjects for "Needs Focus"
+        
+    // Look at weakestSubjects if available, otherwise take from subjectPerformance
+    final weakestCandidates = stats.weakestSubjects.isNotEmpty 
+        ? stats.weakestSubjects 
+        : subjectPerformance;
+        
+    // Take up to 3 subjects with lower accuracy for Needs Focus
     final needsFocusSubjects =
-        subjectPerformance.where((s) => s.accuracy == 0).toList();
-    // Use the strongest 3 weak subjects for radar or top 3 weakest
-    final radarSubjects = stats.weakestSubjects.take(3).toList();
+        weakestCandidates.where((s) => s.accuracy < 70).take(3).toList();
+        
+    // Radar needs all major subjects to form a proper shape (take top 4-6 subjects overall)
+    final radarSubjects = subjectPerformance.length >= 3 
+        ? subjectPerformance.take(5).toList() 
+        : subjectPerformance;
+        
     final hasNoData =
         subjectPerformance.isEmpty && stats.global.totalQuizzes == 0;
 
@@ -985,7 +1106,7 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
                           size: 16, color: Color(0xFFEF4444)),
                       const SizedBox(width: 8),
                       Expanded(
-                          child: Text(item.subject,
+                          child: Text(_formatSubjectName(item.subject),
                               style: GoogleFonts.poppins(
                                   fontSize: 14,
                                   color: isDark
@@ -1035,49 +1156,26 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
       );
     }
 
-    // Ensure we have at least 3 points for a radar chart
-    final List<String> coreSubjects = [
-      'Project Management Fundamentals and Core Concepts',
-      'Predictive, Plan-Based Methodologies',
-      'Agile Frameworks/Methodologies',
-      'Business Analysis Frameworks',
-    ];
-
-    final List<SubjectPerformance> paddedData = [];
-    for (final core in coreSubjects) {
-      final matchIndex = subjects.indexWhere((s) {
-        final sLower = s.subject.toLowerCase();
-        final cLower = core.toLowerCase();
-        // Match exact or prefix if names are cut off in the API
-        return sLower == cLower ||
-            cLower.contains(
-                sLower.length > 10 ? sLower.substring(0, 10) : sLower) ||
-            sLower.contains(
-                cLower.length > 10 ? cLower.substring(0, 10) : cLower);
-      });
-
-      if (matchIndex != -1) {
-        paddedData.add(subjects[matchIndex]);
-      } else {
-        paddedData.add(SubjectPerformance(
-          subject: core,
+    var data = List<SubjectPerformance>.from(subjects);
+    if (data.length < 3) {
+      // Pad to 3 so radar chart doesn't crash
+      while (data.length < 3) {
+        data.add(SubjectPerformance(
+          subject: 'No Data ${data.length + 1}',
           accuracy: 0.0,
           total: 0,
         ));
       }
     }
 
-    final data = paddedData;
-
     return SizedBox(
-      height: 220.h,
+      height: 240.h,
       child: RadarChart(
         RadarChartData(
           radarShape: RadarShape.polygon,
           dataSets: [
             RadarDataSet(
-              fillColor: const Color(0xFFFF5252)
-                  .withOpacity(0.4), // Red fill from reference
+              fillColor: const Color(0xFFFF5252).withOpacity(0.4), 
               borderColor: const Color(0xFFFF5252),
               entryRadius: 4,
               borderWidth: 2,
@@ -1089,24 +1187,30 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
           radarBackgroundColor: Colors.transparent,
           borderData: FlBorderData(show: false),
           radarBorderData: const BorderSide(color: Colors.transparent),
-          titlePositionPercentageOffset: 0.2,
+          titlePositionPercentageOffset: 0.15,
           titleTextStyle: GoogleFonts.poppins(
-            fontSize: 11.sp,
-            color:
-                isDark ? AppColors.darkTextPrimary : const Color(0xFF334155),
+            fontSize: 10.sp,
+            color: isDark ? AppColors.darkTextPrimary : const Color(0xFF334155),
             fontWeight: FontWeight.w600,
           ),
           getTitle: (index, angle) {
             final subject = data[index].subject;
-            String label = subject
-                .split('-')
-                .map((s) =>
-                    s.isNotEmpty ? s[0].toUpperCase() + s.substring(1) : "")
-                .join(' ');
-            if (label.length > 15) label = '${label.substring(0, 12)}...';
-            return RadarChartTitle(text: label, angle: angle);
+            String label = _formatSubjectName(subject);
+            
+            // Format labels multiline if too long for readability
+            if (label.length > 15) {
+                final spaceIdx = label.indexOf(' ', 10);
+                if (spaceIdx != -1) {
+                   label = '${label.substring(0, spaceIdx)}\n${label.substring(spaceIdx + 1)}';
+                }
+            }
+            if (label.length > 25) {
+               label = '${label.substring(0, 22)}...';
+            }
+            // Use angle: 0 so text is always perfectly horizontal and readable
+            return RadarChartTitle(text: label, angle: 0);
           },
-          tickCount: 3,
+          tickCount: 4,
           ticksTextStyle: const TextStyle(color: Colors.transparent),
           gridBorderData: BorderSide(
             color: isDark ? AppColors.darkBorder : const Color(0xFFCBD5E1),
@@ -1148,12 +1252,12 @@ class _ScreenStatsState extends ConsumerState<ScreenStats> {
                           int index = value.toInt();
                           if (index < 0 || index >= displayData.length)
                             return const SizedBox.shrink();
-                          String name = displayData[index].subject;
+                          String name = _formatSubjectName(displayData[index].subject);
                           String code = name
-                              .split('-')
-                              .map(
-                                  (s) => s.isNotEmpty ? s[0].toUpperCase() : "")
+                              .split(RegExp(r'\s+'))
+                              .map((s) => s.isNotEmpty ? s[0].toUpperCase() : "")
                               .join('');
+                          if (code.length > 5) code = code.substring(0, 5);
                           return Padding(
                               padding: const EdgeInsets.only(top: 8.0),
                               child: Text(code,

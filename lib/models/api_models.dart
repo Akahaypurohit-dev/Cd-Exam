@@ -363,12 +363,15 @@ class AiChatRequest {
 
 class AiExplainRequest {
   final String questionId;
+  final String? prompt;
 
-  AiExplainRequest({required this.questionId});
+  AiExplainRequest({required this.questionId, this.prompt});
 
   Map<String, dynamic> toJson() {
     return {
       'questionId': questionId,
+      if (prompt != null) 'prompt': prompt,
+      if (prompt != null) 'instruction': prompt, // sent as instruction too for backend compatibility
     };
   }
 }
@@ -381,7 +384,7 @@ class AiTextResponse {
 
   factory AiTextResponse.fromJson(Map<String, dynamic> json) {
     return AiTextResponse(
-      text: json['chunk'] as String? ?? json['text'] as String? ?? '',
+      text: json['text'] as String? ?? json['chunk'] as String? ?? '',
       done: json['done'] ?? false,
     );
   }

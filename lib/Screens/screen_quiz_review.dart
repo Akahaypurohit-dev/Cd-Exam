@@ -769,6 +769,17 @@ class _AIExplanationSheetState extends State<_AIExplanationSheet> {
   }
 
   Future<void> _startExplanation() async {
+    final cachedExpl = StorageService.getCachedAiExplanation(widget.questionId);
+    if (cachedExpl != null && cachedExpl.isNotEmpty) {
+      if (mounted) {
+        setState(() {
+          _explanation = cachedExpl;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
     try {
       final stream = ApiService.aiExplainStream(widget.questionId);
 
@@ -784,6 +795,10 @@ class _AIExplanationSheetState extends State<_AIExplanationSheet> {
       }
 
       if (_isDisposed) return;
+      
+      if (_explanation.isNotEmpty) {
+        StorageService.cacheAiExplanation(widget.questionId, _explanation);
+      }
 
       if (_isLoading) {
         setState(() {

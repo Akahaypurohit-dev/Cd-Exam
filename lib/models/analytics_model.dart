@@ -274,8 +274,8 @@ class UserRank {
     return UserRank(
       rank: json['rank'] as int,
       score: (json['score'] as num).toDouble(),
-      userId: json['userId'] as String,
-      displayName: json['displayName'] as String?,
+      userId: json['userId']?.toString() ?? '',
+      displayName: json['displayName']?.toString(),
     );
   }
 }

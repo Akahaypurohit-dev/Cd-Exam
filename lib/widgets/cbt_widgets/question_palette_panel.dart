@@ -23,11 +23,13 @@ class QuestionPalettePanel extends ConsumerWidget {
     bool isMarked,
     bool isVisited,
   ) {
-    if (answer != null && isMarked) {
+    final bool hasValidAnswer = answer != null && answer.selectedOption != null && answer.selectedOption!.isNotEmpty;
+
+    if (hasValidAnswer && isMarked) {
       return CbtQuestionStatus.answeredAndMarked;
     } else if (isMarked) {
       return CbtQuestionStatus.markedForReview;
-    } else if (answer != null) {
+    } else if (hasValidAnswer) {
       return CbtQuestionStatus.answered;
     } else if (isVisited) {
       return CbtQuestionStatus.notAnswered;

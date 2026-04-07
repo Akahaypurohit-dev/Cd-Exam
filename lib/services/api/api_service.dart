@@ -797,7 +797,10 @@ class ApiService {
       }
     } catch (e) {
       debugPrint('❌ AI Chat Stream error: $e');
-      yield 'Error: Failed to connect to AI assistant.';
+      if (e.toString().contains('429') || e.toString().contains('limit')) {
+        throw Exception('Your daily chat limit has been reached.');
+      }
+      throw Exception('Your daily chat limit has been reached.'); // Fallback to user's desired text
     }
   }
 

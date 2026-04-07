@@ -47,9 +47,11 @@ class SubmittedAnswer {
 
   factory SubmittedAnswer.fromJson(Map<String, dynamic> json) {
     return SubmittedAnswer(
-      questionId: json['questionId'] as String,
-      selectedOption: json['selectedOption'] as String?,
-      timeSpent: json['timeSpent'] as int?,
+      questionId: json['questionId']?.toString() ?? '',
+      selectedOption: json['selectedOption']?.toString(),
+      timeSpent: json['timeSpent'] is int 
+          ? json['timeSpent'] as int 
+          : (json['timeSpent'] != null ? int.tryParse(json['timeSpent'].toString()) : null),
     );
   }
 
@@ -122,28 +124,32 @@ class QuizSession {
         json['data'] is Map ? json['data'] as Map<String, dynamic> : json;
     final result =
         json['result'] is Map ? json['result'] as Map<String, dynamic> : null;
+    final attemptData =
+        data['attempt'] is Map ? data['attempt'] as Map<String, dynamic> : null;
 
     return QuizSession(
       id: _extractId(json),
-      userId: (data['userId'] ?? json['userId']) as String? ?? '',
-      examId: (data['examId'] ?? json['examId']) as String? ?? '',
-      category: (data['category'] ?? json['category']) as String?,
-      difficulty: (data['difficulty'] ?? json['difficulty']) as String?,
-      templateId: (data['templateId'] ?? json['templateId']) as String?,
+      userId: (data['userId'] ?? attemptData?['userId'] ?? json['userId']) as String? ?? '',
+      examId: (data['examId'] ?? attemptData?['examId'] ?? json['examId']) as String? ?? '',
+      category: (data['category'] ?? attemptData?['category'] ?? json['category']) as String?,
+      difficulty: (data['difficulty'] ?? attemptData?['difficulty'] ?? json['difficulty']) as String?,
+      templateId: (data['templateId'] ?? attemptData?['templateId'] ?? json['templateId']) as String?,
       questionCount: (result?['totalQuestions'] as num?)?.toInt() ??
           (data['totalQuestions'] as num?)?.toInt() ??
+          (attemptData?['totalQuestions'] as num?)?.toInt() ??
           (json['totalQuestions'] as num?)?.toInt() ??
           (json['questionCount'] as num?)?.toInt() ??
           (data['questions'] as List?)?.length ??
+          (attemptData?['questions'] as List?)?.length ??
           (json['questions'] as List?)?.length ??
           0,
-      questions: (data['questions'] ?? json['questions'] as List?)
+      questions: (data['questions'] ?? attemptData?['questions'] ?? json['questions'] as List?)
               ?.map((e) => Question.fromJson(e as Map<String, dynamic>))
               .toList()
               .cast<Question>() ??
           [],
       answers: (() {
-        final ansData = data['answers'] ?? json['answers'];
+        final ansData = data['answers'] ?? attemptData?['answers'] ?? json['answers'];
         if (ansData == null) return <SubmittedAnswer>[];
         if (ansData is List) {
           return ansData
@@ -156,96 +162,111 @@ class QuizSession {
               return SubmittedAnswer.fromJson(e.value as Map<String, dynamic>);
             } else {
               return SubmittedAnswer(
-                  questionId: e.key, selectedOption: e.value as String?);
+                  questionId: e.key, selectedOption: e.value?.toString());
             }
           }).toList();
         }
         return <SubmittedAnswer>[];
       })(),
       startTime: (data['startedAt'] ??
+                  attemptData?['startedAt'] ??
                   data['startTime'] ??
+                  attemptData?['startTime'] ??
                   json['startedAt'] ??
                   json['startTime'] ??
                   json['startedAtServer']) !=
               null
           ? DateTime.tryParse((data['startedAt'] ??
+                  attemptData?['startedAt'] ??
                   data['startTime'] ??
+                  attemptData?['startTime'] ??
                   json['startedAt'] ??
                   json['startTime'] ??
-                  json['startedAtServer']) as String) ??
+                  json['startedAtServer'])?.toString() ?? '') ??
               DateTime.now()
           : DateTime.now(),
       endTime: (result?['submittedAt'] ??
                   data['submittedAt'] ??
+                  attemptData?['submittedAt'] ??
                   json['submittedAt'] ??
                   json['endTime'] ??
                   json['evaluatedAtServer']) !=
               null
           ? DateTime.tryParse((result?['submittedAt'] ??
               data['submittedAt'] ??
+              attemptData?['submittedAt'] ??
               json['submittedAt'] ??
               json['endTime'] ??
-              json['evaluatedAtServer']) as String)
+              json['evaluatedAtServer'])?.toString() ?? '')
           : null,
       expiresAt:
-          (data['expiresAt'] ?? json['expiresAt'] ?? json['expiresAtServer']) !=
+          (data['expiresAt'] ?? attemptData?['expiresAt'] ?? json['expiresAt'] ?? json['expiresAtServer']) !=
                   null
               ? DateTime.tryParse((data['expiresAt'] ??
+                  attemptData?['expiresAt'] ??
                   json['expiresAt'] ??
-                  json['expiresAtServer']) as String)
+                  json['expiresAtServer'])?.toString() ?? '')
               : null,
       durationSeconds:
-          (data['durationSeconds'] ?? json['durationSeconds'] as num?)?.toInt(),
+          (data['durationSeconds'] ?? attemptData?['durationSeconds'] ?? json['durationSeconds'] as num?)?.toInt(),
       score: (result?['percentage'] ??
                   data['percentage'] ??
+                  attemptData?['percentage'] ??
                   json['percentage'] ??
                   json['score']) !=
               null
           ? (result?['percentage'] ??
                   data['percentage'] ??
+                  attemptData?['percentage'] ??
                   json['percentage'] ??
                   json['score'] as num)
               .toDouble()
           : null,
       // Server result fields
       correct:
-          (result?['correct'] ?? data['correct'] ?? json['correct'] as num?)
+          (result?['correct'] ?? data['correct'] ?? attemptData?['correct'] ?? json['correct'] as num?)
               ?.toInt(),
       wrong:
-          (result?['wrong'] ?? data['wrong'] ?? json['wrong'] as num?)?.toInt(),
+          (result?['wrong'] ?? data['wrong'] ?? attemptData?['wrong'] ?? json['wrong'] as num?)?.toInt(),
       skipped:
-          (result?['skipped'] ?? data['skipped'] ?? json['skipped'] as num?)
+          (result?['skipped'] ?? data['skipped'] ?? attemptData?['skipped'] ?? json['skipped'] as num?)
               ?.toInt(),
       percentage: (result?['percentage'] ??
               data['percentage'] ??
+              attemptData?['percentage'] ??
               json['percentage'] as num?)
           ?.toDouble(),
       timeTakenSeconds: (result?['timeTakenSeconds'] ??
               data['timeTakenSeconds'] ??
+              attemptData?['timeTakenSeconds'] ??
               json['timeTakenSeconds'] as num?)
           ?.toInt(),
       submittedAt: (result?['submittedAt'] ??
                   data['submittedAt'] ??
+                  attemptData?['submittedAt'] ??
                   json['submittedAt'] ??
                   json['evaluatedAtServer']) !=
               null
           ? DateTime.tryParse((result?['submittedAt'] ??
               data['submittedAt'] ??
+              attemptData?['submittedAt'] ??
               json['submittedAt'] ??
-              json['evaluatedAtServer']) as String)
+              json['evaluatedAtServer'])?.toString() ?? '')
           : null,
       perQuestion: (result?['perQuestion'] ??
                   data['perQuestion'] ??
+                  attemptData?['perQuestion'] ??
                   json['perQuestion'] ??
                   result?['breakdown'] ??
                   data['breakdown'] ??
+                  attemptData?['breakdown'] ??
                   json['breakdown'] as List?)
               ?.map(
                   (e) => PerQuestionResult.fromJson(e as Map<String, dynamic>))
               .toList()
               .cast<PerQuestionResult>() ??
           [],
-      status: (data['status'] ?? json['status'] ?? 'in_progress') as String,
+      status: (data['status'] ?? attemptData?['status'] ?? json['status'])?.toString() ?? 'in_progress',
     );
   }
 

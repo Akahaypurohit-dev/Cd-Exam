@@ -59,6 +59,17 @@ class StorageService {
     await setBool(_keyOnboardingComplete, true);
   }
 
+  // Logged out locally Logic
+  static const String _keyLoggedOutLocally = 'logged_out_locally';
+
+  static bool isLoggedOutLocally() {
+    return getBool(_keyLoggedOutLocally);
+  }
+
+  static Future<void> setLoggedOutLocally(bool value) async {
+    await setBool(_keyLoggedOutLocally, value);
+  }
+
   // Startup Flashcards Logic
   static const String _keyLastRunDate = 'startup_last_run_date';
   static const String _keyDailyShowCount = 'startup_daily_show_count';
@@ -182,6 +193,16 @@ class StorageService {
   static List<String> getVisitedQuestions() => getStringList('cbt_visited_questions');
   static List<String> getMarkedQuestions() => getStringList('cbt_marked_questions');
   static int getCbtCurrentIndex() => _prefs?.getInt('cbt_current_index') ?? 0;
+
+  // AI Explanation Cache
+  static String? getCachedAiExplanation(String questionId) {
+    final str = getString('ai_explanation_$questionId');
+    return str.isNotEmpty ? str : null;
+  }
+
+  static Future<void> cacheAiExplanation(String questionId, String explanation) async {
+    await setString('ai_explanation_$questionId', explanation);
+  }
 
   // Daily Activity History
   static const String _keyDailyActivityHistory = 'user_daily_activity_history';

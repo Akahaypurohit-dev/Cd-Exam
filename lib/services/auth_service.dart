@@ -56,6 +56,7 @@ class AuthService {
         } catch (e) {
           debugPrint('⚠️ Sync failed after returning from pseudo-logout: $e');
         }
+        await StorageService.setLoggedOutLocally(false);
         return null;
       }
 
@@ -81,6 +82,7 @@ class AuthService {
         debugPrint('⚠️ Sync failed after sign-in: $e');
       }
 
+      await StorageService.setLoggedOutLocally(false);
       return userCredential;
     } on FirebaseAuthException catch (e) {
       debugPrint('❌ Firebase Auth Error (Anonymous): ${e.code} - ${e.message}');
@@ -134,12 +136,33 @@ class AuthService {
       debugPrint(
           '🔑 Linking credential with current Firebase anonymous account...');
 
-      // **Critical Step**: Link the Google credential to the CURRENT anonymous user
-      // This preserves the `uid` and any Firestore/Realtime DB data associated with it.
-      final UserCredential userCredential =
-          await currentUser!.linkWithCredential(credential);
-
-      debugPrint('✅ Account successfully linked! User is now upgraded.');
+      UserCredential userCredential;
+      try {
+        // **Critical Step**: Link the Google credential to the CURRENT anonymous user
+        userCredential = await currentUser!.linkWithCredential(credential);
+        debugPrint('✅ Account successfully linked! User is now upgraded.');
+        
+        // Sync the successfully linked account with the backend using the specific link endpoint
+        try {
+          // Note: we'll call save user data below
+          await ApiService.authLink();
+        } catch (e) {
+          debugPrint('⚠️ Link sync failed: $e');
+        }
+      } on FirebaseAuthException catch (linkError) {
+        if (linkError.code == 'credential-already-in-use') {
+          debugPrint('🔄 Credential already in use. Switching to direct sign-in without prompting again...');
+          // The Google account is already tied to another Firebase user.
+          // Since we already have the credential from Google, just sign them into that Firebase user directly!
+          userCredential = await _auth.signInWithCredential(credential);
+          debugPrint('✅ Direct sign-in successful after link fallback.');
+          
+          // Because we signed in instead of linking, we must do standard sync
+          await syncWithBackend();
+        } else {
+          rethrow;
+        }
+      }
 
       // Update stored user data with new Google info
       await _saveUserData(userCredential.user);
@@ -150,29 +173,10 @@ class AuthService {
         await SecureStorageService.saveAccessToken(idToken);
       }
 
-      // Sync the successfully linked account with the backend using the specific link endpoint
-      try {
-        await ApiService.authLink();
-      } catch (e) {
-        debugPrint('⚠️ Link sync failed: $e');
-      }
-
+      await StorageService.setLoggedOutLocally(false);
       return userCredential;
     } on FirebaseAuthException catch (e) {
-      debugPrint('❌ Firebase Linking Error: ${e.code} - ${e.message}');
-
-      // Handle merge conflicts safely
-      if (e.code == 'credential-already-in-use') {
-        debugPrint('🔄 Credential already in use. Attempting backend merge...');
-        final credential = e.credential;
-        if (credential != null && credential.signInMethod == 'google.com') {
-          // In a real scenario, we might need a specific merge token or use the idToken
-          // For now, invoking authMerge if the backend supports direct credential swap
-          // await ApiService.authMerge(credential.accessToken ?? '');
-        }
-        throw Exception(
-            'This Google account is already linked to another user. Please sign in directly.');
-      }
+      debugPrint('❌ Firebase Linking/Auth Error: ${e.code} - ${e.message}');
       throw _handleFirebaseAuthException(e);
     } catch (e) {
       debugPrint('❌ Google Linking Error: $e');
@@ -226,6 +230,7 @@ class AuthService {
       // Sync with backend (blocking)
       await syncWithBackend();
 
+      await StorageService.setLoggedOutLocally(false);
       return userCredential;
     } on FirebaseAuthException catch (e) {
       debugPrint('❌ Firebase Auth Error: ${e.code} - ${e.message}');
@@ -430,11 +435,15 @@ class AuthService {
     try {
       debugPrint('🚪 Signing out...');
 
-      // Always sign out from Firebase (anonymous or not) so that
-      // re-login with Google or guest works cleanly afterwards.
+      // Always sign out from Firebase EXCEPT when user is Anonymous,
+      // so guest UID can persist locally for reinstall/pseudo-logout.
       try {
-        await _auth.signOut();
-        debugPrint('✅ Firebase signed out');
+        if (currentUser != null && currentUser!.isAnonymous) {
+          debugPrint('✅ Preserving anonymous Firebase session for pseudo-logout');
+        } else {
+          await _auth.signOut();
+          debugPrint('✅ Firebase signed out');
+        }
       } catch (e) {
         debugPrint('⚠️ Firebase signOut error (continuing): $e');
       }
@@ -450,6 +459,9 @@ class AuthService {
       // Clear secure storage and shared preferences
       await SecureStorageService.clearAll();
       await StorageService.clearAll();
+      
+      // Specifically mark this device as locally logged out
+      await StorageService.setLoggedOutLocally(true);
 
       debugPrint('✅ Sign out successful');
 

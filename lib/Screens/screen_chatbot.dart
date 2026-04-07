@@ -97,11 +97,25 @@ class _ScreenChatbotState extends State<ScreenChatbot> {
         if (mounted) {
           setState(() {
             _isTyping = false;
-            _messages[_messages.length - 1] = ChatMessage(
-              text: "Sorry, I encountered an error: $e",
-              isUser: false,
-            );
+            // Remove the bot response bubble entirely since it failed
+            if (_messages.isNotEmpty && !_messages.last.isUser) {
+              _messages.removeLast();
+            }
           });
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                e.toString().replaceAll('Exception: ', ''),
+                style: GoogleFonts.poppins(color: Colors.white, fontSize: 13),
+              ),
+              backgroundColor: Colors.redAccent,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              margin: const EdgeInsets.all(16),
+              duration: const Duration(seconds: 4),
+            ),
+          );
           _scrollToBottom();
         }
       },

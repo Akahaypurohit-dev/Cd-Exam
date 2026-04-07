@@ -42,15 +42,33 @@ class _Screen6AssessmentWelcomeState
   String? _errorMessage;
 
   Future<void> _handleGoogleSignIn() async {
+    if (!mounted) return;
     setState(() {
       _isSigningIn = true;
       _errorMessage = null;
     });
 
     try {
-      debugPrint(
-          '👤 Tapped Sign in with Google on AssessmentWelcome. Performing Google Sign-In...');
-      final userCredential = await AuthService.signInWithGoogle();
+      debugPrint('👤 Tapped Sign in with Google on AssessmentWelcome. Performing Google Sign-In...');
+          
+      final authState = ref.read(authStateProvider);
+      final user = authState.value;
+      UserCredential? userCredential;
+      
+      try {
+        if (user != null && user.isAnonymous) {
+          userCredential = await AuthService.linkWithGoogle();
+        } else {
+          userCredential = await AuthService.signInWithGoogle();
+        }
+      } catch (authError) {
+        if (mounted) {
+          setState(() {
+            _errorMessage = authError.toString().replaceAll('Exception: ', '');
+          });
+        }
+        rethrow;
+      }
 
       if (userCredential != null && mounted) {
         ref.invalidate(userSubjectsProvider);
@@ -69,37 +87,34 @@ class _Screen6AssessmentWelcomeState
           setState(() {
             _isSigningIn = false;
           });
-        }
-
-        // Show success feedback
-        await _showSuccessDialog();
-        
-        if (mounted) {
-          if (isOnboardingCompleted) {
-            // User already completed onboarding
-            await StorageService.setOnboardingComplete();
-            Navigator.pushAndRemoveUntil(
-              context,
-              CupertinoPageRoute(
-                  builder: (context) => const Screen18Dashboard()),
-              (route) => false,
-            );
-          } else {
-            // New user, go to normal onboarding
-            _nextPage();
+          
+          await _showSuccessDialog();
+          
+          if (mounted) {
+            if (isOnboardingCompleted) {
+              await StorageService.setOnboardingComplete();
+              Navigator.pushAndRemoveUntil(
+                context,
+                CupertinoPageRoute(
+                    builder: (context) => const Screen18Dashboard()),
+                (route) => false,
+              );
+            } else {
+              _nextPage();
+            }
           }
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            _isSigningIn = false;
-          });
         }
       }
     } catch (e) {
+      debugPrint('❌ Google Sign in error in Welcome: $e');
       if (mounted) {
         setState(() {
           _errorMessage = e.toString().replaceAll('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted && _isSigningIn) {
+        setState(() {
           _isSigningIn = false;
         });
       }
@@ -186,26 +201,9 @@ class _Screen6AssessmentWelcomeState
   void initState() {
     super.initState();
     _pageController = PageController();
-    
-    // Eagerly initialize auth in the background to set up Anonymous user
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _startBackgroundAuth();
-    });
   }
 
-  Future<void> _startBackgroundAuth() async {
-    try {
-      debugPrint('👤 Screen6AssessmentWelcome loaded. Eagerly starting Anonymous Sign-In...');
-      await AuthService.signInAnonymously();
-      
-      if (mounted) {
-        ref.invalidate(userSubjectsProvider);
-        ref.invalidate(userExamMeProvider);
-      }
-    } catch (e) {
-      debugPrint('Background auth failed quietly: $e');
-    }
-  }
+
 
   @override
   void dispose() {
@@ -214,6 +212,23 @@ class _Screen6AssessmentWelcomeState
   }
 
   void _nextPage() async {
+    if (_currentPage == 0) {
+      // If user is proceeding past the initial welcome screen without logging in, log them in as a guest
+      final user = ref.read(authStateProvider).value;
+      if (user == null || (user.isAnonymous && StorageService.isLoggedOutLocally())) {
+        try {
+          debugPrint('👤 Proceeding as Guest. Starting Anonymous Sign-In...');
+          await AuthService.signInAnonymously();
+          if (mounted) {
+            ref.invalidate(userSubjectsProvider);
+            ref.invalidate(userExamMeProvider);
+          }
+        } catch (e) {
+          debugPrint('❌ Guest auth failed: $e');
+        }
+      }
+    }
+
     if (_currentPage < _totalPages - 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 500),

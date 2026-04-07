@@ -493,12 +493,29 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
           return Scaffold(
             key: _scaffoldKey,
             backgroundColor: Colors.white,
-            endDrawer: Drawer(
-              child: QuestionPalettePanel(
-                sectionName: session.questions[currentIndex].metadata.category,
-                onQuestionSelected: () {
-                  Navigator.pop(context); // Close drawer
-                },
+            endDrawer: Container(
+              margin: EdgeInsets.only(
+                top: kToolbarHeight + MediaQuery.of(context).padding.top,
+              ),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
+                ),
+                child: Drawer(
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      bottomLeft: Radius.circular(16),
+                    ),
+                  ),
+                  child: QuestionPalettePanel(
+                    sectionName: session.questions[currentIndex].metadata.category,
+                    onQuestionSelected: () {
+                      Navigator.pop(context); // Close drawer
+                    },
+                  ),
+                ),
               ),
             ),
             appBar: _buildAppBar(session, currentIndex),
@@ -639,14 +656,14 @@ class _ScreenCbtAssessmentState extends ConsumerState<ScreenCbtAssessment> {
                     onPressed: () {
                       final examId = ref.read(currentExamIdProvider);
                       if (examId != null) {
-                        if (widget.templateId == '69ab8b4165c494ac914a2c39') {
+                        if (widget.title == 'Daily Quiz') {
                           ref
                               .read(quizSessionProvider.notifier)
                               .startDailyQuiz(examId: examId);
                         } else if (widget.templateId != null) {
                           ref
                               .read(quizSessionProvider.notifier)
-                              .startQuiz(examId: examId, templateId: widget.templateId);
+                              .startQuiz(examId: examId, templateId: widget.templateId, questionCount: widget.templateId == '69ab8b4165c494ac914a2c39' ? 10 : null);
                         } else {
                           ref
                               .read(quizSessionProvider.notifier)

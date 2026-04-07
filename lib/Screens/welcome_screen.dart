@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../config/app_colors.dart';
 import '../config/app_text_styles.dart';
-import '../services/auth_service.dart';
+import 'package:flutter/cupertino.dart';
+
 import '../utils/haptic_helper.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/bouncing_wrapper.dart';
+import 'screen2_how_we_help.dart';
 
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
@@ -19,39 +21,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Eagerly initialize auth in the background
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _startBackgroundAuth();
-    });
-  }
-
-  Future<void> _startBackgroundAuth() async {
-    try {
-      debugPrint(
-          '👤 WelcomeScreen loaded. Eagerly starting Anonymous Sign-In...');
-      // Eagerly sign in without awaiting navigation.
-      await AuthService.signInAnonymously();
-    } catch (e) {
-      debugPrint('Background auth failed quietly: $e');
-      if (mounted) {
-        // Show a non-blocking toast
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Background sync issue. You can still continue.',
-                style: AppTextStyles.bodySmall.copyWith(color: Colors.white)),
-            backgroundColor: AppColors.accentRed,
-            duration: const Duration(seconds: 3),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
   }
 
   void _handleGetStarted() {
     HapticHelper.lightImpact();
-    // Optimistic navigation: instantly tell main.dart to route to next screen!
-    ref.read(hasTappedGetStartedProvider.notifier).state = true;
+    Navigator.push(context, CupertinoPageRoute(builder: (context) => const Screen2HowWeHelp()));
   }
 
   @override

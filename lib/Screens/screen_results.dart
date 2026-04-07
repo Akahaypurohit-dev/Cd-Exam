@@ -290,12 +290,15 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
 
     String category = quiz['category'] ?? 'Practice Session';
     final mode = quiz['mode']?.toString().toUpperCase();
+    final templateId = quiz['templateId']?.toString();
 
-    if (category == 'Practice Session' || mode == 'PRACTICE') {
-      if (totalQuestions == 20) {
-        category = 'Daily Quiz';
-      } else if (totalQuestions == 10) {
+    if (templateId == '69ab8b4165c494ac914a2c39') {
+      category = 'Daily Quiz';
+    } else if (category == 'Practice Session' || mode == 'PRACTICE') {
+      if (totalQuestions == 10) {
         category = '10 Quick Questions';
+      } else if (totalQuestions == 20) {
+        category = '20 Quick Questions';
       } else {
         category = 'Practice Session';
       }
@@ -327,7 +330,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
               if (isCompleted) {
                 _navigateToReview(attemptId.toString());
               } else {
-                _resumeQuiz(attemptId.toString());
+                _resumeQuiz(attemptId.toString(), category, templateId);
               }
             },
       borderRadius: BorderRadius.circular(16.r),
@@ -609,7 +612,7 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
     }
   }
 
-  Future<void> _resumeQuiz(String attemptId) async {
+  Future<void> _resumeQuiz(String attemptId, String category, String? templateId) async {
     if (attemptId.isEmpty) return;
 
     setState(() => _isFetchingDetails = true);
@@ -626,7 +629,10 @@ class _ScreenResultsState extends ConsumerState<ScreenResults>
       Navigator.push(
         context,
         CupertinoPageRoute(
-          builder: (context) => const ScreenCbtAssessment(title: 'Resume Quiz'),
+          builder: (context) => ScreenCbtAssessment(
+            title: category,
+            templateId: templateId,
+          ),
         ),
       );
     } catch (e) {

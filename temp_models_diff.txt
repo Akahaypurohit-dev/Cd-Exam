@@ -1,0 +1,15 @@
+﻿diff --git a/lib/models/api_models.dart b/lib/models/api_models.dart
+index 0790a85..d8d8ed1 100644
+--- a/lib/models/api_models.dart
++++ b/lib/models/api_models.dart
+@@ -381,8 +381,9 @@ class AiTextResponse {
+ 
+   factory AiTextResponse.fromJson(Map<String, dynamic> json) {
+     return AiTextResponse(
+-      text: json['text'] ?? '',
++      text: json['chunk'] as String? ?? json['text'] as String? ?? '',
+       done: json['done'] ?? false,
+     );
+   }
+ }
++

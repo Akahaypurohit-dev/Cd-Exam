@@ -145,9 +145,11 @@ class _SaveProgressSheetState extends State<_SaveProgressSheet> {
           else ...[
             _buildSocialButton(
               context: context,
-              icon: Icons.g_mobiledata,
+              imagePath: 'assets/images/google.png',
               text: 'Continue with Google',
-              color: const Color(0xFFDB4437),
+              color: Colors.white,
+              textColor: Colors.black87,
+              hasBorder: true,
               onTap: _handleLinkGoogle,
             ),
             SizedBox(height: 16.h),
@@ -179,10 +181,12 @@ class _SaveProgressSheetState extends State<_SaveProgressSheet> {
 
   Widget _buildSocialButton({
     required BuildContext context,
-    required IconData icon,
+    IconData? icon,
+    String? imagePath,
     required String text,
     required Color color,
     Color textColor = Colors.white,
+    bool hasBorder = false,
     required VoidCallback onTap,
   }) {
     return InkWell(
@@ -194,9 +198,10 @@ class _SaveProgressSheetState extends State<_SaveProgressSheet> {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(16.r),
+          border: hasBorder ? Border.all(color: Colors.grey.withOpacity(0.3)) : null,
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.3),
+              color: hasBorder ? Colors.transparent : color.withOpacity(0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -205,7 +210,10 @@ class _SaveProgressSheetState extends State<_SaveProgressSheet> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: textColor, size: 28.sp),
+            if (imagePath != null)
+              Image.asset(imagePath, height: 26.sp, width: 26.sp)
+            else if (icon != null)
+              Icon(icon, color: textColor, size: 28.sp),
             SizedBox(width: 12.w),
             Text(
               text,
